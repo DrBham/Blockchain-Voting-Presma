@@ -555,7 +555,7 @@ The chain lives in memory, so the next `docker compose up` starts from genesis a
 
 ### Option B: two laptops, peer to peer
 
-The same story across two machines without Docker. A shorter version to keep open during a demo is in [README_CHECKPOINT_2_LAPTOP.md](README_CHECKPOINT_2_LAPTOP.md). Replace `<LAPTOP_A_IP>` and `<LAPTOP_B_IP>` with the IPv4 addresses from `ipconfig`.
+The same story across two machines without Docker. These steps cover Project Based 1. For a demo of both assignments in one run, follow [README_CHECKPOINT_2_LAPTOP.md](README_CHECKPOINT_2_LAPTOP.md). Replace `<LAPTOP_A_IP>` and `<LAPTOP_B_IP>` with the IPv4 addresses from `ipconfig`.
 
 | Laptop | Runs | Address |
 | --- | --- | --- |
@@ -671,7 +671,7 @@ Laptop B reports index 3 as broken while Laptop A stays valid. Laptop B stays br
 │   ├── surel.py         # Sends the voter code over SMTP
 │   ├── static/, templates/
 ├── tests/               # unittest suite
-├── README_CHECKPOINT_2_LAPTOP.md  # Short two-laptop demo guide
+├── README_CHECKPOINT_2_LAPTOP.md  # Two-laptop demo guide, both assignments
 ├── Dockerfile, docker-compose.yml
 └── requirements.txt
 ```
