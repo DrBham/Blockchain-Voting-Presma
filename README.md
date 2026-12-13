@@ -112,7 +112,14 @@ Needs Python 3.9 or newer (tested on 3.12) and Windows PowerShell. On macOS or L
 
 ## 🎮 Try it
 
-Start from the Quick start state: two nodes, seeded chain, web app on port 5000.
+There are two command-line trials besides the web scenarios below:
+
+| Trial | You need | Shows |
+| --- | --- | --- |
+| [Option A: one computer](#option-a-one-computer-three-docker-nodes) | Docker Desktop | Three nodes, all Project Based 1 checkpoints |
+| [Option B: two laptops](#option-b-two-laptops-peer-to-peer) | Two computers on one network | The same checkpoints across real machines |
+
+The web scenarios start from the Quick start state: two nodes, seeded chain, web app on port 5000.
 
 ### Scenario 1: Vote as a student
 
@@ -289,7 +296,8 @@ Node output when a voter sends a vote from the web (trimmed, difficulty 3):
 [5111]  -> block 4 dikirim ke 127.0.0.1:5112 (diterima)
 ```
 
-### Node HTTP API
+<details>
+<summary>Node HTTP API</summary>
 
 | Method | Path | Purpose |
 | --- | --- | --- |
@@ -307,7 +315,10 @@ Node output when a voter sends a vote from the web (trimmed, difficulty 3):
 | POST | `/peers` | Add a peer (`host:port`) |
 | POST | `/tamper` | Demo only, accepted only from the node's own machine |
 
-### Configuration
+</details>
+
+<details>
+<summary>Configuration (environment variables)</summary>
 
 The web app reads these environment variables. `seed_demo.py` reads the two key paths too, so set them the same way for both.
 
@@ -325,6 +336,8 @@ The web app reads these environment variables. `seed_demo.py` reads the two key 
 | `CONTRACT_NAME` | `PaslonContract` | Name stored in the deploy transaction |
 
 `flask run` listens on `127.0.0.1` only. Add `--host 0.0.0.0` only when other laptops must open the web app, and set `PANITIA_PASSWORD` first.
+
+</details>
 
 ## ⚙️ How it works
 
@@ -395,6 +408,9 @@ Both follow the same story: create an identity, vote, mine, check the chain, the
 ### Option A: one computer, three Docker nodes
 
 Needs Docker Desktop (running) and the Quick start step 1 install for the client and web app. Containers listen on port 5000 inside and are published on the host as `127.0.0.1:5001`, `5002`, and `5003`. The same command also starts Mailpit (SMTP `1025`, inbox <http://localhost:8025>).
+
+<details>
+<summary>Show the 10 steps</summary>
 
 **1. Start the network**
 
@@ -535,14 +551,19 @@ docker compose down
 
 The chain lives in memory, so the next `docker compose up` starts from genesis again. Delete `web_state.db` before seeding a new chain.
 
+</details>
+
 ### Option B: two laptops, peer to peer
 
-The same story across two machines without Docker. Replace `<LAPTOP_A_IP>` and `<LAPTOP_B_IP>` with the IPv4 addresses from `ipconfig`.
+The same story across two machines without Docker. A shorter version to keep open during a demo is in [README_CHECKPOINT_2_LAPTOP.md](README_CHECKPOINT_2_LAPTOP.md). Replace `<LAPTOP_A_IP>` and `<LAPTOP_B_IP>` with the IPv4 addresses from `ipconfig`.
 
 | Laptop | Runs | Address |
 | --- | --- | --- |
 | A (committee) | Node on port 5001, seed, web app, client | `<LAPTOP_A_IP>:5001`, web `<LAPTOP_A_IP>:5000` |
 | B | Node on port 5002, client for `tamper` | `<LAPTOP_B_IP>:5002` |
+
+<details>
+<summary>Show the 7 steps</summary>
 
 **1. Prepare both laptops**
 
@@ -629,6 +650,8 @@ Laptop B reports index 3 as broken while Laptop A stays valid. Laptop B stays br
 > [!TIP]
 > Running `python menu_node.py` with no arguments on both laptops picks the network interface and a free port, then finds the other node over UDP port 9999. Use the node menu's manual peer option if the network blocks broadcast.
 
+</details>
+
 ## 🗂️ Project structure
 
 ```text
@@ -648,6 +671,7 @@ Laptop B reports index 3 as broken while Laptop A stays valid. Laptop B stays br
 │   ├── surel.py         # Sends the voter code over SMTP
 │   ├── static/, templates/
 ├── tests/               # unittest suite
+├── README_CHECKPOINT_2_LAPTOP.md  # Short two-laptop demo guide
 ├── Dockerfile, docker-compose.yml
 └── requirements.txt
 ```

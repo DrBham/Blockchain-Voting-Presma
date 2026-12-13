@@ -1,282 +1,130 @@
-# Panduan Checkpoint Blockchain dengan 2 Laptop
+# Two-Laptop Demo Guide
 
-Panduan ini menjalankan seluruh checkpoint `node.py` dan `client.py` melalui dua laptop dalam jaringan yang sama. Laptop A berperan sebagai panitia: menjalankan seed, web, dan semua perintah client yang memakai dompet.
+Run the election blockchain across two computers on one network, to show that blocks travel between machines, an offline node catches up, and a changed block is detected. For the project overview, the web scenarios, and the one-computer trial, see the [main README](README.md).
 
-## Topologi jaringan yang digunakan
+| Laptop | Runs | Address |
+| --- | --- | --- |
+| **A** (committee) | Node, sample data, web app, client commands | `<IP_A>:5001`, web on port 5000 |
+| **B** | Second node | `<IP_B>:5002` |
 
-- Laptop A: `192.168.137.1`, node port `5001`
-- Laptop B: `192.168.137.253`, node port `5002`
-- Difficulty: `4`, sehingga hash Proof of Work harus diawali `0000`
+Replace `<IP_A>` and `<IP_B>` with the IPv4 addresses shown by `ipconfig`.
 
-Semua perintah di bawah memakai alamat IPv4 tersebut, bukan `localhost`.
-
-## 1. Persiapan kedua laptop
-
-Clone repository yang sama pada kedua laptop. Buka PowerShell pada folder tersebut.
-
-Pasang dependensi:
-
-```powershell
-python -m pip install -r requirements.txt
+```mermaid
+flowchart LR
+    V[Browser] --> W[Laptop A<br/>web app]
+    W --> A[Laptop A<br/>node 5001]
+    A <-->|transactions and blocks| B[Laptop B<br/>node 5002]
+    classDef a fill:#DBEAFE,stroke:#2563EB,color:#1E3A8A
+    classDef b fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    class V,W,A a
+    class B b
 ```
 
-Cek alamat IPv4:
+## 1. Prepare both laptops
 
-```powershell
-ipconfig
-```
+1. Do step 1 of the [Quick start](README.md#-quick-start) on both laptops and use the same version of the code.
+2. Connect both to the same network. A phone hotspot is the most reliable, because campus Wi-Fi often blocks traffic between devices.
+3. Run `ipconfig` on both and note the IPv4 addresses.
+4. Open the ports in PowerShell **as Administrator**:
 
-Pastikan kedua laptop terhubung ke Wi-Fi atau hotspot yang sama. Uji koneksi dari kedua arah:
+   ```powershell
+   # Laptop A
+   New-NetFirewallRule -DisplayName "Presma node 5001" -Direction Inbound -Protocol TCP -LocalPort 5001 -Action Allow
+   New-NetFirewallRule -DisplayName "Presma web 5000" -Direction Inbound -Protocol TCP -LocalPort 5000 -Action Allow
 
-```powershell
-# Jalankan dari Laptop A
-ping 192.168.137.253
+   # Laptop B
+   New-NetFirewallRule -DisplayName "Presma node 5002" -Direction Inbound -Protocol TCP -LocalPort 5002 -Action Allow
+   ```
 
-# Jalankan dari Laptop B
-ping 192.168.137.1
-```
-
-Jika Windows Firewall meminta izin, izinkan Python pada jaringan **Private**. Jika tidak muncul, buka PowerShell sebagai Administrator dan jalankan aturan sesuai laptop:
+## 2. Start the nodes
 
 ```powershell
 # Laptop A
-New-NetFirewallRule -DisplayName "Blockchain Node 5001" -Direction Inbound -Protocol TCP -LocalPort 5001 -Action Allow
-New-NetFirewallRule -DisplayName "Blockchain Web 5000" -Direction Inbound -Protocol TCP -LocalPort 5000 -Action Allow
+python menu_node.py 5001 <IP_B>:5002
 
 # Laptop B
-New-NetFirewallRule -DisplayName "Blockchain Node 5002" -Direction Inbound -Protocol TCP -LocalPort 5002 -Action Allow
+python menu_node.py 5002 <IP_A>:5001
 ```
 
-## 2. Jalankan dua node
-
-Buka terminal pertama pada Laptop A:
+✅ Both print the same `Genesis` line. Then check the connection from a second terminal on each laptop:
 
 ```powershell
-python menu_node.py 5001 192.168.137.253:5002 4
+# Laptop A
+Test-NetConnection <IP_B> -Port 5002
+
+# Laptop B
+Test-NetConnection <IP_A> -Port 5001
 ```
 
-Buka terminal pertama pada Laptop B:
+✅ `TcpTestSucceeded : True` on both.
 
-```powershell
-python menu_node.py 5002 192.168.137.1:5001 4
-```
-
-Kedua perintah langsung mendaftarkan peer memakai IP jaringan. Jangan gunakan `127.0.0.1` untuk peer di laptop lain.
-
-Setelah node hidup, uji port:
-
-```powershell
-# Dari Laptop A
-Test-NetConnection 192.168.137.253 -Port 5002
-
-# Dari Laptop B
-Test-NetConnection 192.168.137.1 -Port 5001
-```
-
-Nilai `TcpTestSucceeded` harus `True`. Difficulty (argumen ketiga) harus sama di kedua laptop.
-
-## 3. Seed dan buka pemungutan (sekali, di Laptop A)
+## 3. Add sample data and open the vote (Laptop A only)
 
 ```powershell
 python seed_demo.py 127.0.0.1:5001
 $env:NODE_URL = "http://127.0.0.1:5001"
+$env:PANITIA_PASSWORD = "<choose-a-password>"
 python -m flask --app web.app run --host 0.0.0.0 --port 5000
 ```
 
-Seed mendeploy contract, menambah Paslon 1 dan 2, dan mendaftarkan NIM contoh `A12119001`, `A12119002`, `C30119001`, `C30119002`, `F55119001`, `F55119002` (dompet `dompet_<NIM>.pem`, password `demo123`). Jalankan seed hanya di Laptop A. Buka `http://127.0.0.1:5000/panitia` (password default `panitia-demo`, atur lewat `PANITIA_PASSWORD`), lalu klik **Buka pemungutan**.
+✅ Laptop B logs `block 1 DITERIMA dari peer`.
 
-Setiap perintah yang membuka dompet menanyakan password: ketik `demo123`.
+Open <http://127.0.0.1:5000/panitia>, sign in, and click **Buka pemungutan**. Other devices on the network can open `http://<IP_A>:5000`.
 
-## 4. Jalankan seluruh checkpoint
+## 4. Send a vote across the network
 
-Jalankan perintah berikut dari terminal lain di Laptop A, kecuali jika tertulis lain.
+Run on Laptop A in a new terminal. The sample wallets ask for a password: type `demo123`.
 
-### Checkpoint 1 — Pembuatan identitas pengirim
+| Shows | Command | Expected result |
+| --- | --- | --- |
+| Voter identity | `python menu_client.py identitas F55125001` | Address, public key, and wallet file |
+| Signed vote | `python menu_client.py vote <IP_A>:5001 1 A12119001` | `DITERIMA`; Laptop B logs the same transaction |
+| Changed vote refused | `python menu_client.py vote_ubah <IP_A>:5001 1 2 A12119002` | `DITOLAK`: the signature does not match |
+| Shared pool | `python menu_client.py pool <IP_B>:5002` | The vote is waiting on Laptop B too |
+| Mining and broadcast | `python menu_client.py mine <IP_A>:5001` | Block 3 on A; B logs `block 3 DITERIMA dari peer` |
+| Valid chain on both | `python menu_client.py validate <IP_B>:5002` | `Rantai VALID` |
+| Fake block refused | `python menu_client.py palsu <IP_B>:5002` | HTTP 409 |
 
-```powershell
-python menu_client.py identitas F55125001
-```
+## 5. Laptop B goes offline and catches up
 
-Hasil yang diperiksa:
+This is checkpoint 11 of Project Based 2 on two machines.
 
-- identitas voter tampil;
-- alamat dan potongan public key tampil;
-- private key tersimpan lokal dalam `dompet_F55125001.pem`, terenkripsi dengan password yang diketik.
+1. Laptop B: stop the node with `Ctrl+C`.
+2. Laptop A: add a block while B is offline.
 
-NIM baru ini belum terdaftar di chain, jadi langkah berikutnya memakai NIM hasil seed.
+   ```powershell
+   python menu_client.py vote <IP_A>:5001 2 C30119001
+   python menu_client.py mine <IP_A>:5001
+   ```
 
-### Checkpoint 2 dan 3 — Transaksi ditandatangani dan diverifikasi
+3. Laptop B: start the node again.
 
-Kirim transaksi valid ke node Laptop A:
+   ```powershell
+   python menu_node.py 5002 <IP_A>:5001
+   ```
 
-```powershell
-python menu_client.py vote 192.168.137.1:5001 1 A12119001
-```
+   ✅ Within a few seconds B logs `RESOLVE: rantai diganti dengan rantai terpanjang (5 block)`. To trigger the check by hand, run `python menu_client.py resolve 127.0.0.1:5002`.
 
-Hasil yang diperiksa:
+## 6. Change a block on Laptop B
 
-- client mengenkripsi pilihan dengan kunci pemilu, lalu membuat signature menggunakan private key lokal;
-- node Laptop A menampilkan `Signature VALID`;
-- transaksi masuk ke pool dan disiarkan ke Laptop B.
-
-Uji perubahan transaksi setelah ditandatangani menggunakan NIM lain:
-
-```powershell
-python menu_client.py vote_ubah 192.168.137.1:5001 1 2 A12119002
-```
-
-Hasil yang diharapkan: transaksi ditolak karena `signature tidak cocok`.
-
-### Checkpoint 4 — Status transaction pool
-
-Periksa pool kedua node:
+Run on Laptop B, because a node accepts `tamper` only from its own machine:
 
 ```powershell
-python menu_client.py pool 192.168.137.1:5001
-python menu_client.py pool 192.168.137.253:5002
-```
-
-Transaksi valid `A12119001: pilihan terenkripsi (sandi ...)` harus terlihat pada kedua node.
-
-### Checkpoint 5, 6, dan 7 — Block candidate, Proof of Work, dan penerimaan block
-
-Tambang pool pada Laptop A:
-
-```powershell
-python menu_client.py mine 192.168.137.1:5001
-```
-
-Periksa terminal node Laptop A. Terminal harus menampilkan:
-
-- `BLOCK CANDIDATE`;
-- jumlah percobaan nonce;
-- nonce yang ditemukan;
-- hash yang diawali `0000`;
-- `BLOCK DITERIMA RANTAI`.
-
-Periksa rantai kedua node:
-
-```powershell
-python menu_client.py chain 192.168.137.1:5001
-python menu_client.py chain 192.168.137.253:5002
-```
-
-Block baru harus tampil pada kedua node. Terminal Laptop B juga harus mencatat penerimaan block dari peer.
-
-### Checkpoint 8 — Validasi rantai normal
-
-```powershell
-python menu_client.py validate 192.168.137.1:5001
-python menu_client.py validate 192.168.137.253:5002
-```
-
-Hasil yang diharapkan: `Rantai VALID` pada kedua node.
-
-### Checkpoint 10 — Broadcast dan sinkronisasi longest-chain
-
-Broadcast transaksi dan block sudah terlihat pada Checkpoint 2–7. Gunakan langkah berikut untuk menguji node yang tertinggal.
-
-1. Hentikan node Laptop B dengan `Ctrl+C`.
-2. Saat Laptop B mati, jalankan pada Laptop A:
-
-```powershell
-python menu_client.py vote 192.168.137.1:5001 2 C30119001
-python menu_client.py mine 192.168.137.1:5001
-```
-
-3. Jalankan kembali node Laptop B:
-
-```powershell
-python menu_node.py 5002 192.168.137.1:5001 4
-```
-
-4. Pada terminal kedua Laptop B, ambil rantai terpanjang dari Laptop A:
-
-```powershell
-python menu_client.py resolve 192.168.137.253:5002
-python menu_client.py chain 192.168.137.253:5002
-python menu_client.py validate 192.168.137.253:5002
-```
-
-Hasil yang diharapkan: rantai Laptop B diganti dengan rantai valid dan lebih panjang milik Laptop A.
-
-> Data blockchain hanya disimpan di memori. Node yang dimatikan lalu dijalankan kembali mulai dari genesis block dan perlu menjalankan `resolve`.
-
-### Checkpoint 11 — Penolakan block tanpa Proof of Work valid
-
-Jalankan terhadap node Laptop A yang masih memiliki rantai valid:
-
-```powershell
-python menu_client.py palsu 192.168.137.1:5001
-```
-
-Hasil yang diharapkan:
-
-- block palsu ditolak;
-- status HTTP `409`;
-- alasan menyebut Proof of Work tidak valid.
-
-### Checkpoint 9 — Deteksi manipulasi data block lama
-
-Jalankan di terminal kedua **Laptop B**, karena `tamper` hanya diterima dari mesin node itu sendiri (permintaan dari Laptop A ditolak HTTP 403). Perintah ini tidak butuh dompet:
-
-```powershell
-python menu_client.py tamper 127.0.0.1:5002 2
+python menu_client.py tamper 127.0.0.1:5002 3
 python menu_client.py validate 127.0.0.1:5002
-```
-
-Hasil yang diharapkan:
-
-- isi transaksi dalam block index `2` berubah;
-- hash tersimpan tidak lagi cocok dengan isi block;
-- validasi menampilkan `Rantai TIDAK VALID` dan index block pertama yang rusak.
-
-Rantai Laptop A tetap valid karena manipulasi hanya dilakukan pada Laptop B. Rantai Laptop B tetap rusak (sinkronisasi latar tidak memulihkan rantai rusak) sampai dipulihkan manual:
-
-```powershell
+python menu_client.py validate <IP_A>:5001
 python menu_client.py resolve 127.0.0.1:5002
-python menu_client.py validate 127.0.0.1:5002
 ```
 
-## 5. Perintah pemeriksaan tambahan
+✅ B reports `Rantai TIDAK VALID` from index 3, while A stays `VALID`. After `resolve`, B takes the valid chain from A.
 
-```powershell
-# Daftar peer
-Invoke-RestMethod http://192.168.137.1:5001/peers
+## Troubleshooting
 
-# Rekap suara Laptop A (per Paslon baru tampil setelah panitia menutup dan menghitung)
-python menu_client.py tally 192.168.137.1:5001
+| Symptom | Fix |
+| --- | --- |
+| `TcpTestSucceeded : False` | Check that both nodes run, the IPs are right, the firewall rules exist, and the hotspot allows devices to reach each other |
+| `Tidak dapat terhubung ke node` | Use `127.0.0.1` only for a node on the same laptop; use the other laptop's IP otherwise |
+| Vote refused: NIM has already voted | Use another sample NIM: `A12119002`, `C30119002`, `F55119001`, or `F55119002` |
+| Vote refused: not registered, or the vote is not open | Run the seed, then click **Buka pemungutan** |
 
-# Rekap suara Laptop B
-python menu_client.py tally 192.168.137.253:5002
-```
-
-## 6. Masalah umum
-
-### `ModuleNotFoundError: No module named 'cryptography'`
-
-```powershell
-python -m pip install -r requirements.txt
-```
-
-### `TcpTestSucceeded : False`
-
-Pastikan:
-
-- kedua laptop memakai jaringan yang sama;
-- IP tujuan benar;
-- kedua node masih berjalan;
-- port `5001` dan `5002` diizinkan Windows Firewall;
-- jaringan tidak mengaktifkan client isolation atau AP isolation.
-
-### `Tidak dapat terhubung ke node`
-
-Gunakan `127.0.0.1` hanya untuk node pada laptop yang sedang dipakai. Gunakan IPv4 laptop tujuan untuk koneksi antarlaptop.
-
-### Transaksi ditolak karena NIM sudah memilih
-
-Satu NIM hanya satu suara. Gunakan NIM hasil seed yang belum memilih, misalnya `A12119002`, `C30119002`, atau `F55119001`.
-
-### Transaksi ditolak karena NIM belum terdaftar atau pemungutan belum dibuka
-
-Jalankan `seed_demo.py` di Laptop A, lalu klik **Buka pemungutan** di ruang panitia.
+To start over, stop both nodes and the web app, delete `web_state.db` on Laptop A, and repeat from step 2.
