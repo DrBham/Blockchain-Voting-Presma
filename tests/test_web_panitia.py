@@ -106,6 +106,15 @@ class TestWebPanitia(unittest.TestCase):
         self.assertIn("Tidak ada block baru", teks)
         self.assertEqual(node.post("/mine"), [])
 
+    def test_paslon_sebelum_deploy_ditolak_tanpa_deploy_otomatis(self):
+        alasan = "contract belum dideploy di chain"
+        node = NodePalsu({("GET", "/contract"): (200, {"alamat": None}),
+                          ("POST", "/transaksi"): (400, {"error": alasan})})
+        resp = self.kirim(node, "/panitia/paslon/tambah", nomor="1", nama="Paslon 1", visi="")
+        self.assertIn(alasan, resp.get_data(as_text=True))
+        self.assertEqual([tx["tipe"] for tx in node.post("/transaksi")], ["CONTRACT_CALL"])
+        self.assertEqual(node.post("/mine"), [])
+
     def test_riwayat_paslon_tampil(self):
         chain = chain_contoh(tx_contract("tambah_paslon", {"nomor": 1, "nama": "Nama Lama", "visi": ""}),
                              tx_contract("ubah_paslon", {"id": 1, "nama": "Nama Baru"}))

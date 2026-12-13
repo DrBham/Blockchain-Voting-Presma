@@ -91,13 +91,9 @@ def deploy_ke_chain():
 
 
 def panggil_contract(fungsi, args):
-    """Kirim CONTRACT_CALL ke contract aktif (auto-deploy kalau belum ada), lalu sinkronkan SQLite.
+    """Kirim CONTRACT_CALL ke contract aktif, lalu sinkronkan SQLite.
     Aturan bisnis diputuskan contract di node, bukan di sini. Mengembalikan pesan error atau None."""
-    alamat = alamat_contract_di_chain()
-    if not alamat:
-        alamat, error = deploy_ke_chain()
-        if error:
-            return f"auto-deploy contract gagal: {error}"
+    alamat = alamat_contract_di_chain()  # None sebelum deploy: node yang menolak
     error = kirim_tx_admin("CONTRACT_CALL", {"contract_address": alamat, "fungsi": fungsi, "args": args})
     if error:
         return error
