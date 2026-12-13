@@ -72,6 +72,8 @@ Open <http://127.0.0.1:5000/panitia> and sign in.
 | **PB2-1** | Dashboard, **Node** card | Every node is **Aktif** |
 | **PB2-6** | Node log on A | `CONTRACT DEPLOYED` with the contract address, then `STATE CONTRACT BERUBAH` in block 1 |
 
+To deploy live instead of seeding, skip the seed and follow [Scenario 5](README.md#empty-chain). Block numbers below then shift, and the sample NIMs in step 5 are missing until you run the seed.
+
 ## 4. Manage candidates from the web (PB2)
 
 Do this **before** opening the vote, because candidates are locked afterwards.
@@ -100,6 +102,8 @@ Click **Buka pemungutan** in the committee room, then use a new terminal on Lapt
 | **PB1-8** | `python menu_client.py validate <IP_B>:5002` | `Rantai VALID untuk seluruh 7 block` |
 | **PB1-11, PB2-12** | `python menu_client.py palsu <IP_B>:5002` | `DITOLAK`, HTTP 409, proof of work not valid |
 
+To check that a vote is on the chain, search for its NIM in **Explorer chain**: a `VOTE` row means it was recorded.
+
 ## 6. A node goes offline and catches up (PB1-10, PB2-11)
 
 1. Laptop B: stop node 5002 with `Ctrl+C`.
@@ -113,7 +117,7 @@ Click **Buka pemungutan** in the committee room, then use a new terminal on Lapt
    ✅ Log on A: the block is sent to 5003 (`diterima`) but not to 5002. Log of node 5003: `block 7 DITERIMA dari peer`.
 
 3. Laptop B: start node 5002 again with the same command as in step 2.
-   ✅ Within a few seconds it logs `RESOLVE: rantai diganti dengan rantai terpanjang (8 block)`. To run the check by hand: `python menu_client.py resolve 127.0.0.1:5002`.
+   ✅ Within a few seconds it logs `RESOLVE: rantai diganti dengan rantai terpanjang (8 block)`, then `block N DITERIMA dari ...` for each block. Log on A: `PEER KEMBALI SINKRON` with `Block disusul : 7`. To run the check by hand: `python menu_client.py resolve 127.0.0.1:5002`.
 
 ## 7. Change an old block (PB1-9, PB2-9)
 
@@ -146,6 +150,8 @@ Click **Tutup pemungutan**, then **Buka kunci dan hitung**. ✅ <http://127.0.0.
 | `Tidak dapat terhubung ke node` | Use `127.0.0.1` only for a node on the same laptop; use the other laptop's IP otherwise |
 | Vote refused: NIM has already voted | Use another sample NIM: `C30119002`, `F55119001`, or `F55119002` |
 | Vote refused: not registered, or the vote is not open | Run the seed, then click **Buka pemungutan** |
+| *Ditolak: contract belum dideploy di chain* | Run the seed, or click **Deploy contract** |
+| Nodes refuse each other's blocks | Start every node with the same difficulty, the last argument of `menu_node.py` (default `4`) |
 | Block numbers differ from this guide | They shift when you add or skip a step; only the order matters |
 
 To start over, stop all nodes and the web app, delete `web_state.db` on Laptop A, and repeat from step 2.

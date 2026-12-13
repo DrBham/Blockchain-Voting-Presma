@@ -50,10 +50,10 @@ The user interface and console logs are in Indonesian. Words you will see:
 | Election contract | `PaslonContract` stores candidate pairs and the election status `persiapan → dibuka → ditutup → dihitung` (preparing, open, closed, counted); only the deployer can change it |
 | Transaction pool | Transactions are checked against the chain **and** the pool, so two conflicting transactions cannot enter the same block |
 | Proof of work | Nonce search against a configurable difficulty; the log shows attempts, nonce, hash, and mining time |
-| Network | Nodes broadcast transactions and blocks, follow the longest valid chain, reject invalid blocks with HTTP 409, and find each other on the LAN over UDP port 9999 |
+| Network | Nodes broadcast transactions and blocks, follow the longest valid chain, reject invalid blocks with HTTP 409, and find each other on the LAN over UDP port 9999; a node that was down lists every block it catches up on |
 | Voter web flow | Register with NIM, confirm a 6-digit code sent to `NIM@untad.ac.id`, sign in, vote with a confirm step, and follow the receipt from pool to block |
 | Committee web room | Deploy the contract, add / edit / deactivate candidate pairs with on-chain history, record voters to the chain, open, close and count the vote, verify the chain, rebuild state |
-| Public pages | Live results board (per-pair numbers only after counting, withheld if the chain is invalid) and a chain explorer with a tamper demo for the committee |
+| Public pages | Live results board (per-pair numbers only after counting, withheld if the chain is invalid) and a chain explorer with search by NIM, block number, or hash, plus a tamper demo for the committee |
 | Hardening | One vote per registered NIM with the registered key only, replay of old signatures blocked, CSRF tokens, 5 MB request limit, peer address validation, tamper endpoint local-only |
 
 ## 🚀 Quick start
@@ -63,8 +63,8 @@ Needs Python 3.9 or newer (tested on 3.12) and Windows PowerShell. On macOS or L
 1. Clone and install:
 
    ```powershell
-   git clone https://github.com/DrBham/Blockchain---Voting-Presma.git
-   cd Blockchain---Voting-Presma
+   git clone https://github.com/DrBham/Blockchain-Voting-Presma.git
+   cd Blockchain-Voting-Presma
    python -m venv .venv
    .\.venv\Scripts\Activate.ps1
    python -m pip install -r requirements.txt
@@ -80,7 +80,7 @@ Needs Python 3.9 or newer (tested on 3.12) and Windows PowerShell. On macOS or L
    python menu_node.py 5002 127.0.0.1:5001
    ```
 
-3. In a third terminal, seed the demo election: deploy the contract, add Paslon 1 and 2, and register six sample NIMs for the command-line client.
+3. In a third terminal, seed the demo election (or skip this step and [start from an empty chain](#empty-chain)): deploy the contract, add Paslon 1 and 2, and register six sample NIMs for the command-line client.
 
    ```powershell
    python seed_demo.py 127.0.0.1:5001
@@ -141,6 +141,8 @@ The web scenarios start from the Quick start state: two nodes, seeded chain, web
    ✅ **Bilik suara** shows the ballots for Paslon 1 and Paslon 2.
 6. Click a ballot, click **Kirim suara**, then **Setuju, kirim suara** (or **Batal, pilih ulang** to go back).
    ✅ **Suaramu tercatat** shows the block number, nonce, hash and your signature. The explorer shows your NIM and a piece of the ciphertext, never your choice.
+7. Open **Explorer chain** and search for `F55126001`.
+   ✅ Two blocks are listed: the `REGISTER` from the committee and your `VOTE`. A NIM with only a `REGISTER` has no vote on the chain yet.
 
 <img src="docs/images/bilik.png" alt="Voting booth with ballots for Paslon 1 and Paslon 2 and the confirm dialog asking to send the vote for Paslon 1" width="820">
 
@@ -202,6 +204,24 @@ The contract accepts candidate changes only while the status is **Belum dibuka**
 
 </details>
 
+<a id="empty-chain"></a>
+
+<details>
+<summary>Scenario 5: Start from an empty chain and deploy the contract yourself</summary>
+
+Shows that the contract rules apply only after a deploy. Use fresh nodes (see [Reset](#reset)) and do **not** run `seed_demo.py`.
+
+1. Sign in at <http://127.0.0.1:5000/panitia>.
+   ✅ The header says **Contract belum dideploy ke chain**.
+2. Before deploying, fill **Nomor urut** `1` and **Nama tampilan** `Paslon 1`, then click **Tambah paslon**.
+   ✅ *Ditolak: contract belum dideploy di chain. Tidak ada block baru*, and **Panjang chain** stays `1`.
+3. Click **Deploy contract**.
+   ✅ *Contract dideploy ke chain di alamat ...*; the node logs `CONTRACT DEPLOYED` for block 1.
+4. Add Paslon 1 again.
+   ✅ *Paslon 1 ditambahkan di block #2*.
+
+</details>
+
 ### Troubleshooting
 
 | Symptom | Fix |
@@ -209,6 +229,8 @@ The contract accepts candidate changes only while the status is **Belum dibuka**
 | *Node tidak terjangkau* in the web app | Start a node and check `NODE_URL` points to it |
 | *Akun belum dicatat panitia ke chain* in the booth | The committee must click **Catat ... ke chain** first |
 | *Pemungutan suara belum dibuka panitia* | The committee must click **Buka pemungutan** |
+| *Ditolak: contract belum dideploy di chain* | Click **Deploy contract** in the committee room, or run `seed_demo.py` |
+| The receipt stays on *Menunggu ditambang* | The node is still mining. If the node log shows no `PROOF OF WORK`, run `python menu_client.py mine 127.0.0.1:5001` |
 | No email arrives | Start Mailpit, or copy the code from the web terminal line `Kode pemilih untuk ...` |
 | `kunci pemilu di chain bukan pasangan kunci_pemilu.pem lokal` from the seed | The nodes still hold a chain from another key file; restart the nodes and seed again |
 
@@ -226,7 +248,7 @@ The chain lives in node memory. Stop every node and the web app, delete `web_sta
 | Register, confirm, sign in | `/daftar`, `/verifikasi`, `/masuk` | Voters | Account with an RSA wallet encrypted by the voter's password; 6-digit voter code |
 | Booth, receipt | `/bilik`, `/bukti` | Signed-in voter | Ballot with a confirm step; receipt that follows the transaction from pool to block |
 | Results board | `/papan` | Everyone | Votes received and votes per hour; per-pair totals after counting; refreshes every 3 seconds |
-| Chain explorer | `/explorer` | Everyone (tamper: committee) | Latest 50 blocks, search by `#index` or hash prefix, validity of the chain |
+| Chain explorer | `/explorer` | Everyone (tamper: committee) | Latest 50 blocks, search by NIM, block number, or hash prefix, validity of the chain |
 | Committee room | `/panitia` | Committee | Election stage, registration queue, candidate pairs, chain validity, node health |
 | Pair history | `/panitia/paslon/<id>/riwayat` | Committee | Every change to one pair, replayed from the chain |
 
@@ -279,7 +301,16 @@ python menu_node.py                                 # interactive: pick network 
 python menu_node.py <port> [peer1,peer2,...] [difficulty]
 ```
 
-Difficulty is the number of leading zeros in the block hash (default `4`). All nodes must use the same difficulty, or they reject each other's blocks. Each extra zero makes mining about 16 times slower: on the test laptop (about 70,000 hashes per second), `4` took about 1 second, so `5` averages around 15 seconds and `6` a few minutes.
+Difficulty is the number of leading zeros in the block hash (default `4`). All nodes must use the same difficulty, or they reject each other's blocks. Each extra zero makes mining about 16 times slower: on the test laptop (about 70,000 hashes per second), `4` took about 1 second, so `5` averages around 15 seconds and `6` a few minutes. The time of a single block varies a lot, because finding a nonce is random.
+
+The difficulty goes last, after the peers. For example, with difficulty 5:
+
+```powershell
+python menu_node.py 5001 127.0.0.1:5002 5
+python menu_node.py 5002 127.0.0.1:5001 5
+```
+
+Changing it means a new chain: stop **all** nodes first, then follow [Reset](#reset). Stay at `5` or below when using the web app, which waits at most 5 minutes for a block.
 
 Node output when a voter sends a vote from the web (trimmed, difficulty 3):
 
@@ -368,6 +399,8 @@ Every node checks each transaction with the same rules, whether it arrives in th
 
 Every type also rejects a signature already on the chain, which stops replay of old transactions. A block is accepted only if its index follows the last block, `previous_hash` matches, the stored hash matches the content, the hash meets the difficulty, and every transaction passes the rules above.
 
+A node mines one block at a time. Transactions that arrive while it is mining wait in the pool and go together into the next block, so many votes sent at once need only a few blocks.
+
 On the web side, voter keys are created by the server, encrypted with the voter's password, and stored in SQLite. Signing in unlocks the key into server memory for at most 15 minutes; the cookie carries only a random token. The candidate table in SQLite is an index that **Rebuild state dari chain** can recreate from the chain at any time.
 
 ## 🎯 Demo checkpoints
@@ -381,12 +414,12 @@ The assignments list checkpoints to show live. Project Based 2 runs from the web
 | 3 | Read | **Pasangan calon** lists each pair with the block that recorded it |
 | 4 | Update | **Ubah**, then **Riwayat** shows old and new values per block |
 | 5 | Delete | **Hapus**; the pair moves to **Nonaktif** and its history stays on the chain |
-| 6 | Contract deployed and executed | Seed or **Deploy contract**; node log prints `CONTRACT DEPLOYED` and `STATE CONTRACT BERUBAH` |
+| 6 | Contract deployed and executed | Seed or **Deploy contract**; node log prints `CONTRACT DEPLOYED` and `STATE CONTRACT BERUBAH`. [Scenario 5](#empty-chain) also shows the refusal before the deploy |
 | 7 | Business rule enforced | Add a pair with a number already in use; the web shows the reason and no block is mined |
 | 8 | Verify chain | **Verify chain** shows the number of valid blocks |
 | 9 | Tamper an old block | **Explorer chain** → **Uji: ubah isi block ini** (or `python menu_client.py tamper 127.0.0.1:5001 2`); the explorer and **Verify chain** name the first broken block |
 | 10 | Rebuild state | **Rebuild state dari chain** restores the same list |
-| 11 | Node sync and repair | `python menu_client.py resolve 127.0.0.1:5001` replaces the broken chain with the valid one from node 5002; a node that was offline catches up the same way |
+| 11 | Node sync and repair | `python menu_client.py resolve 127.0.0.1:5001` replaces the broken chain with the valid one from node 5002; a node that was offline catches up by itself at startup and lists the blocks it received, and the other node logs `PEER KEMBALI SINKRON` |
 | 12 | Reject invalid block | `python menu_client.py palsu 127.0.0.1:5001` returns HTTP 409 |
 
 Project Based 1 checkpoints run from the command line: see the [CLI walkthrough](#cli-walkthrough).
@@ -507,7 +540,7 @@ docker compose start node3
 python menu_client.py chain 127.0.0.1:5003
 ```
 
-Node 3 restarts from the genesis block, asks its peers at startup, and logs `RESOLVE: rantai diganti dengan rantai terpanjang (5 block)`. `python menu_client.py resolve 127.0.0.1:5003` triggers the same check by hand and answers `Rantai tidak berubah` once the node has caught up.
+Node 3 restarts from the genesis block, asks its peers at startup, and logs `RESOLVE: rantai diganti dengan rantai terpanjang (5 block)`, followed by `block N DITERIMA dari ...` for each block it received. Within a few seconds node 1 logs `PEER KEMBALI SINKRON` with the block number that node 3 had missed. `python menu_client.py resolve 127.0.0.1:5003` triggers the same check by hand and answers `Rantai tidak berubah` once the node has caught up.
 
 **8. Checkpoint 11: a block without valid proof of work is rejected**
 
@@ -632,7 +665,7 @@ From a client terminal on Laptop A, where the seeded wallets live:
 1. Press `Ctrl+C` on Laptop B's node.
 2. On Laptop A: `python menu_client.py vote <LAPTOP_A_IP>:5001 2 C30119001`, then `python menu_client.py mine <LAPTOP_A_IP>:5001`.
 3. On Laptop B: start the node again with the same command as step 3.
-4. Run `python menu_client.py chain <LAPTOP_B_IP>:5002`. Laptop B fetched the longer chain from Laptop A at startup; `resolve` forces the same check.
+4. Run `python menu_client.py chain <LAPTOP_B_IP>:5002`. Laptop B fetched the longer chain from Laptop A at startup and logged each block; Laptop A logs `PEER KEMBALI SINKRON`. `resolve` forces the same check.
 
 **7. Checkpoint 9: tamper on Laptop B only**
 
@@ -683,12 +716,12 @@ python -m unittest discover -s tests
 ```
 
 ```text
-Ran 75 tests in 7.827s
+Ran 80 tests in 8.167s
 
 OK
 ```
 
-The suite covers contract rules and status changes, ballot encryption and counting, transaction rules (registration, owner-only calls, replay, double vote, wrong key), chain replay into state and history, peer discovery, mining cancellation, and the voter and committee web flows.
+The suite covers contract rules and status changes, ballot encryption and counting, transaction rules (registration, owner-only calls, replay, double vote, wrong key), chain replay into state and history, peer discovery, mining cancellation and queueing, catch-up logs, explorer search, and the voter and committee web flows.
 
 <a id="limitations"></a>
 
@@ -699,6 +732,7 @@ The suite covers contract rules and status changes, ballot encryption and counti
 - **One election key, held by the committee.** The committee could decrypt ballots early with `kunci_pemilu.pem`, and losing the file makes counting impossible.
 - **Secrecy ends at counting.** Counting publishes the election private key on the chain, and every `VOTE` carries its NIM, so afterwards anyone can decrypt how a given NIM voted from `/chain`. Proof of vote, and with it vote buying, stays possible.
 - The chain is kept in memory. Restarting a node starts from genesis; it recovers only if a peer still has the chain.
+- If a peer's block arrives first, the node cancels its own mining. Transactions left in its pool then wait for the next mine request.
 - Difficulty is a fixed number of leading hex zeros, not adjusted to block time, and the longest-chain rule compares block count only.
 
 ## 👥 Team
