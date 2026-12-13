@@ -575,12 +575,9 @@ class Blockchain:
     def tambang_pool(self):
         """Bentuk block dari isi pool, jalankan PoW, tambahkan ke rantai.
         Mengembalikan (block, None) atau (None, alasan)."""
-        if not self.lock_tambang.acquire(blocking=False):
-            return None, "node sedang menambang block lain"
-        try:
+        # Menunggu giliran, bukan ditolak: transaksi yang masuk selama mining ikut block berikutnya.
+        with self.lock_tambang:
             return self._tambang_pool()
-        finally:
-            self.lock_tambang.release()
 
     def _tambang_pool(self):
         with self.lock:

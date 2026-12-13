@@ -1,3 +1,4 @@
+import threading
 import unittest
 from unittest import mock
 
@@ -91,6 +92,18 @@ class TestLogSinkron(unittest.TestCase):
         self.assertTrue(self.asal.blockchain.tambah_transaksi(tx)[0])
         self.block = self.asal.blockchain.tambang_pool()[0]
         self.log.clear()
+
+    def test_transaksi_yang_masuk_saat_menambang_ikut_ditambang(self):
+        bc, hasil = node.Blockchain(1), []
+        bc.lock_tambang.acquire()  # block lain sedang ditambang
+        bc.tambah_transaksi(self.block.transaksi[0])
+        t = threading.Thread(target=lambda: hasil.append(bc.tambang_pool()))
+        t.start()
+        t.join(0.3)
+        bc.lock_tambang.release()
+        t.join(10)
+        self.assertIsNone(hasil[0][1])
+        self.assertEqual((len(bc.chain), bc.pool), (2, []))
 
     def test_resolve_mencetak_isi_block_yang_disusul(self):
         tujuan = node.Node(5096, ["127.0.0.1:5097"], 1)
