@@ -1,5 +1,9 @@
 import unittest
+from unittest import mock
+
 import node
+from contract import buat_kunci_pemilu
+from tests.test_pemilu import ALAMAT, buat_kunci
 
 
 class TestHelpers(unittest.TestCase):
@@ -69,3 +73,48 @@ class TestResolveLatar(unittest.TestCase):
         self.assertEqual(dipanggil, [])
         n.resolve(verbose=False)
         self.assertEqual(len(dipanggil), 1)
+
+
+class TestLogSinkron(unittest.TestCase):
+    """Node yang sempat mati: isi block yang disusul tampil di log, dan node asal tahu peer sudah menyusul."""
+
+    def setUp(self):
+        pk, pub = buat_kunci()
+        tx = node.Transaksi("admin", None, pub, tipe="CONTRACT_DEPLOY", payload={
+            "contract_address": ALAMAT, "nama": "PaslonContract", "kunci_pemilu": buat_kunci_pemilu()[1]})
+        tx.tanda_tangani(pk)
+        self.asal = node.Node(5097, ["127.0.0.1:5096"], 1)
+        self.log = []
+        patch = mock.patch.object(node, "log", self.log.append)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.assertTrue(self.asal.blockchain.tambah_transaksi(tx)[0])
+        self.block = self.asal.blockchain.tambang_pool()[0]
+        self.log.clear()
+
+    def test_resolve_mencetak_isi_block_yang_disusul(self):
+        tujuan = node.Node(5096, ["127.0.0.1:5097"], 1)
+        chain = {"chain": [b.to_dict() for b in self.asal.blockchain.chain]}
+        with mock.patch.object(node, "ambil_json", return_value=chain):
+            self.assertTrue(tujuan.resolve(verbose=False))
+            teks = "\n".join(self.log)
+            self.assertIn("block 1 DITERIMA dari 127.0.0.1:5097", teks)
+            self.assertIn(f"CONTRACT DEPLOYED: PaslonContract di alamat {ALAMAT}", teks)
+            self.assertNotIn("block 0 DITERIMA", teks)
+            self.log.clear()
+            self.assertFalse(tujuan.resolve(verbose=False))
+            self.assertEqual(self.log, [])  # tidak ada block baru: tidak dicetak ulang
+
+    def test_node_asal_mencetak_saat_peer_menyusul(self):
+        peer, ujung = "127.0.0.1:5096", {"hash": self.block.hash}
+        with mock.patch.object(node, "kirim_json", side_effect=OSError("mati")), \
+                mock.patch.object(node.threading, "Thread") as thread:
+            self.asal.broadcast_block(self.block)
+            self.asal.broadcast_block(self.block)
+        self.assertEqual(thread.call_count, 1)  # satu pemantau per peer
+        self.log.clear()
+        jawaban = [OSError("mati"), {"block_terakhir": {"hash": "lama"}}, {"block_terakhir": ujung}]
+        with mock.patch.object(node, "ambil_json", side_effect=jawaban), mock.patch.object(node.time, "sleep"):
+            self.asal.pantau_peer_tertinggal(peer)
+        self.assertIn("PEER KEMBALI SINKRON", "\n".join(self.log))
+        self.assertEqual(self.asal.tertinggal, {})

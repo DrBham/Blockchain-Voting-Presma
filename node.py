@@ -30,6 +30,7 @@ BATAS_ISI_PERMINTAAN = 5 * 1024 * 1024  # byte; mencegah body raksasa menghabisk
 MAKS_PEER = 32
 DISCOVERY_PORT = 9999
 JEDA_RESOLVE_LATAR = 30
+JEDA_PANTAU_PEER = 3
 
 
 def log(pesan):
@@ -504,6 +505,18 @@ def _log_isi_block(block, sebelum, sesudah):
             log("KUNCI PEMILU DIBUKA, rekap bisa dihitung")
 
 
+def _log_block_disusul(chain, lama, peer, difficulty):
+    """Log isi setiap block hasil resolve yang berbeda dari rantai lama (chain sudah tervalidasi)."""
+    konteks = KonteksRantai()
+    for i in range(1, len(chain)):
+        sebelum = konteks
+        _, _, konteks = validasi_block(chain[i], chain[i - 1], difficulty, sebelum)
+        if i < len(lama) and lama[i].to_dict() == chain[i].to_dict():
+            continue
+        log(f"block {chain[i].index} DITERIMA dari {peer} | hash {chain[i].hash[:20]}...")
+        _log_isi_block(chain[i], sebelum, konteks)
+
+
 class Blockchain:
     def __init__(self, difficulty=4):
         self.difficulty = difficulty
@@ -715,6 +728,7 @@ class Node:
         self.peers = [p for p in peers if peer_valid(p)]
         self.blockchain = Blockchain(difficulty)
         self._resolve_terakhir = 0
+        self.tertinggal = {}  # peer -> index block yang gagal dikirim
         self.http_server = None
 
     # [CHECKPOINT 10] Broadcast transaksi antar-node (log pengiriman tercetak)
@@ -725,16 +739,44 @@ class Node:
 
     # [CHECKPOINT 10] Broadcast block antar-node: log PENGIRIMAN di node asal
     def broadcast_block(self, block):
-        self._broadcast("block", block.to_dict(), f"block {block.index}")
+        for peer in self._broadcast("block", block.to_dict(), f"block {block.index}"):
+            if peer in self.tertinggal:
+                self.tertinggal[peer].append(block.index)
+            else:
+                self.tertinggal[peer] = [block.index]
+                threading.Thread(target=self.pantau_peer_tertinggal, args=(peer,), daemon=True).start()
+
+    # [CHECKPOINT 10] Log di node ASAL saat peer yang sempat mati sudah menyusul
+    def pantau_peer_tertinggal(self, peer):
+        """Tanya /status peer berkala sampai block terakhirnya sama dengan node ini. Hanya memantau:
+        peer mengambil block yang terlewat sendiri lewat resolve."""
+        while True:
+            time.sleep(JEDA_PANTAU_PEER)
+            try:
+                ujung = ambil_json(f"http://{peer}/status")["block_terakhir"]["hash"]
+            except Exception:
+                continue  # masih mati
+            if ujung == self.blockchain.terakhir().hash:
+                break
+        terlewat = ", ".join(str(i) for i in self.tertinggal.pop(peer))
+        log("=== PEER KEMBALI SINKRON ===")
+        log(f"Peer             : {peer}")
+        log(f"Block disusul    : {terlewat}")
+        log(f"Panjang rantai   : {len(self.blockchain.chain)} block (sama di kedua node)")
+        log(f"Hash terakhir    : {ujung[:20]}...")
 
     def _broadcast(self, endpoint, isi, label):
-        """Kirim data ke semua peer; kegagalan satu peer tidak menghentikan peer lain."""
+        """Kirim data ke semua peer; kegagalan satu peer tidak menghentikan peer lain.
+        Mengembalikan daftar peer yang gagal."""
+        gagal = []
         for peer in list(self.peers):
             try:
                 kirim_json(f"http://{peer}/{endpoint}", isi)
                 log(f" -> {label} dikirim ke {peer} (diterima)")
             except Exception as e:
                 log(f" !! {label} ke {peer} tidak diterima ({e})")
+                gagal.append(peer)
+        return gagal
 
     def peer_duplikat(self, peer):
         """Node yang sama dengan alamat berbeda: nama host vs IP (node2:5000 vs 172.20.0.4:5000),
@@ -797,7 +839,7 @@ class Node:
             if verbose:
                 log(f" -> {peer} punya rantai {len(rantai_peer)} block (valid)")
             if len(rantai_peer) > batas:
-                terbaik, batas = (rantai_peer, konteks), len(rantai_peer)
+                terbaik, sumber, batas = (rantai_peer, konteks), peer, len(rantai_peer)
 
         with bc.lock:
             # Rantai lokal bisa bertambah selama resolve berjalan; bandingkan ulang di dalam lock.
@@ -805,8 +847,10 @@ class Node:
                 if verbose:
                     log(f"RESOLVE: rantai lokal ({len(bc.chain)} block) sudah yang terpanjang")
                 return False
+            lama = bc.chain
             bc.ganti_rantai(*terbaik)
         log(f"RESOLVE: rantai diganti dengan rantai terpanjang ({len(terbaik[0])} block)")
+        _log_block_disusul(terbaik[0], lama, sumber, bc.difficulty)
         return True
 
     def jadwalkan_resolve(self):
