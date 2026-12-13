@@ -326,10 +326,6 @@ The web app reads these environment variables. `seed_demo.py` reads the two key 
 
 `flask run` listens on `127.0.0.1` only. Add `--host 0.0.0.0` only when other laptops must open the web app, and set `PANITIA_PASSWORD` first.
 
-### Design mockup
-
-`docs/mockup/` holds the static HTML mockup the web app was built from (home, register, code check, sign in, booth, receipt, explorer, committee room). Open `docs/mockup/index.html` in a browser; it needs no server.
-
 ## ⚙️ How it works
 
 An election moves through four contract states. Each arrow is a signed transaction mined into a block:
@@ -651,7 +647,6 @@ Laptop B reports index 3 as broken while Laptop A stays valid. Laptop B stays br
 │   ├── models.py        # SQLite: voter accounts and candidate index
 │   ├── surel.py         # Sends the voter code over SMTP
 │   ├── static/, templates/
-├── docs/mockup/         # Static HTML design mockup
 ├── tests/               # unittest suite
 ├── Dockerfile, docker-compose.yml
 └── requirements.txt

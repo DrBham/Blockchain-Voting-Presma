@@ -1,5 +1,5 @@
 // Perilaku halaman pemilih (daftar, verifikasi, masuk, bilik, bukti). Server tetap memeriksa semuanya;
-// skrip ini hanya umpan balik langsung. Pola diambil dari docs/mockup/app.js.
+// skrip ini hanya umpan balik langsung.
 "use strict";
 
 const $ = (s, el = document) => el.querySelector(s);
