@@ -194,5 +194,25 @@ class TestWebPanitia(unittest.TestCase):
         self.assertIn("/panitia/masuk", resp.headers["Location"])
 
 
+    def test_cari_explorer(self):
+        def block(i, nonce, *tx):
+            return {"index": i, "nonce": nonce, "hash": f"0000{i}abc", "previous_hash": "0", "timestamp": 1.0,
+                    "transaksi": list(tx)}
+        daftar = {"tipe": "REGISTER", "voter_id": "admin", "payload": {"nim": "F55126001"}}
+        suara = {"tipe": "VOTE", "voter_id": "F55126001", "payload": {"sandi": "ab"}}
+        chain = [block(0, 0), block(1, 111881, daftar), block(2, 7, suara), block(7, 111881)]
+        node = NodePalsu({("GET", "/chain"): (200, {"chain": chain, "panjang": 4, "difficulty": 4}),
+                          ("GET", "/validate"): (200, {"valid": True, "index_rusak": None})})
+        with self.dengan_node(node):
+            def cari(q):
+                return [b["index"] for b in self.client.get("/api/explorer", query_string={"q": q}).json["blocks"]]
+            self.assertEqual(cari("f55126001"), [2, 1])
+            self.assertEqual(cari("7"), [7])  # nonce tidak dicari: bisa kembar dan bukan milik pemilih
+            self.assertEqual(cari("111881"), [])
+            self.assertEqual(cari("#7"), [7])
+            self.assertEqual(cari("00002AB"), [2])
+            self.assertEqual(cari("F55126002"), [])
+
+
 if __name__ == "__main__":
     unittest.main()

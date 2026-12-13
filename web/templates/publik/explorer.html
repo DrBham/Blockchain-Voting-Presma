@@ -19,8 +19,8 @@
   <section class="card tight" aria-label="Ringkasan chain">
     <div class="spread">
       <form class="field" role="search" method="get" style="flex:1;min-width:220px;max-width:360px">
-        <label class="sr" for="cari">Cari block</label>
-        <input class="input" id="cari" name="q" type="search" value="{{ q }}" placeholder="#3 atau {{ '0' * d }}a81f" autocomplete="off">
+        <label class="sr" for="cari">Cari block dengan NIM, nomor block, atau hash</label>
+        <input class="input" id="cari" name="q" type="search" value="{{ q }}" placeholder="NIM, #block, atau hash" autocomplete="off">
       </form>
       <div class="row small soft">
         {% if data.valid %}<span class="tag ok">Chain valid</span>

@@ -77,6 +77,13 @@ def ringkas_tx(tx):
     return {"tipe": tipe, "isi": isi, "signature": str(tx.get("signature", ""))[:24]}
 
 
+def cocok(b, q):
+    """Pencarian explorer: nomor block (dengan atau tanpa #), awalan hash, atau NIM."""
+    if q.lstrip("#") == str(b["index"]) or b["hash"].startswith(q.lower()):
+        return True
+    return any(q.upper() in (tx.get("voter_id"), (tx.get("payload") or {}).get("nim")) for tx in b.get("transaksi", []))
+
+
 def data_explorer(q=""):
     chain = ambil_chain()
     if chain is None:
@@ -86,8 +93,7 @@ def data_explorer(q=""):
     rusak = valid.get("index_rusak")
     blocks = []
     for b in reversed(chain["chain"]):
-        if q and not (q.lstrip("#").isdigit() and int(q.lstrip("#")) == b["index"]
-                      or b["hash"].startswith(q.lower())):
+        if q and not cocok(b, q):
             continue
         blocks.append({
             "index": b["index"], "nonce": b["nonce"], "hash": b["hash"], "previous_hash": b["previous_hash"],
