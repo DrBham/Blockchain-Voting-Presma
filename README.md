@@ -108,8 +108,8 @@ You can mix web and CLI in one run. Something went wrong? See [Troubleshooting](
 On every laptop, install Python 3.9 or newer, then run this in PowerShell:
 
 ```powershell
-git clone https://github.com/DrBham/Blockchain---Voting-Presma.git
-cd Blockchain---Voting-Presma
+git clone https://github.com/DrBham/Blockchain-Voting-Presma.git
+cd Blockchain-Voting-Presma
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
