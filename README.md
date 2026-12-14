@@ -358,7 +358,6 @@ The sample NIMs `A12119001`, `A12119002`, `C30119001`, `C30119002`, `F55119001` 
 | 9 | Check the whole chain | `validate <node>` |
 | 10 | Show the vote count | `tally <node>` |
 | 11 | Demo: damage an old block (only on the node's own laptop) | `tamper <node> <index>` |
-| 12 | Connect two nodes | `add_peer <node> <peer>` |
 | 13 | Copy the longest valid chain; also repairs a damaged one | `resolve <node>` |
 | 14 | Send a fake block; the node must reject it | `palsu <node>` |
 | 0 | Quit | |

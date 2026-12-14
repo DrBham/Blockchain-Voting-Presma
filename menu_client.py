@@ -102,7 +102,6 @@ BANTUAN = """Perintah:
   validate <node>                               validasi seluruh rantai
   tally <node>                                  rekap suara
   tamper <node> <index>                         DEMO: ubah isi block lama
-  add_peer <node> <peer>                        hubungkan dua node (dua arah)
   resolve <node>                                longest-chain rule
   palsu <node>                                  kirim block tanpa PoW valid (harus ditolak)"""
 
@@ -228,11 +227,6 @@ def perintah_tamper(arg):
     tampilkan_pesan_node(arg[0], "tamper", {"index": int(arg[1])})
 
 
-# [CHECKPOINT 10] Menghubungkan node (syarat broadcast antar-node)
-def perintah_add_peer(arg):
-    tampilkan_pesan_node(arg[0], "peers", {"peer": arg[1]})
-
-
 # [CHECKPOINT 10] Node tertinggal mengambil rantai valid yang terpanjang.
 def perintah_resolve(arg):
     _, hasil = panggil_node(arg[0], "resolve")
@@ -289,7 +283,6 @@ def menu_interaktif():
             print("9. Validate")
             print("10. Tally")
             print("11. Tamper (demo)")
-            print("12. Add peer")
             print("13. Resolve")
             print("14. Uji block palsu")
             print("0. Keluar")
@@ -363,10 +356,6 @@ def menu_interaktif():
                     idx = input("Index block: ").strip()
                     if idx:
                         perintah_tamper([target_node, idx])
-                elif pilihan == "12":
-                    peer = input("Alamat peer (host:port): ").strip()
-                    if peer:
-                        perintah_add_peer([target_node, peer])
                 elif pilihan == "13":
                     perintah_resolve([target_node])
                 elif pilihan == "14":
@@ -390,7 +379,6 @@ PERINTAH = {
     "validate": perintah_validate,
     "tally": perintah_tally,
     "tamper": perintah_tamper,
-    "add_peer": perintah_add_peer,
     "resolve": perintah_resolve,
     "palsu": perintah_palsu,
 }
