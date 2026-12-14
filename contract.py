@@ -10,7 +10,6 @@ import time
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 
-STATUS = ("persiapan", "dibuka", "ditutup", "dihitung")
 FUNGSI_STATUS = ("buka_pemungutan", "tutup_pemungutan", "buka_kunci")
 FUNGSI_PENGUBAH = ("tambah_paslon", "ubah_paslon", "hapus_paslon") + FUNGSI_STATUS
 MAKS_NAMA = 120
@@ -65,9 +64,6 @@ def _paslon_aktif(state, id_mentah):
 
 class PaslonContract:
     """Fungsi contract tidak mengubah state masukan; mengembalikan (ok, alasan, state_baru)."""
-
-    def __init__(self, alamat):
-        self.alamat = alamat
 
     def tambah_paslon(self, state, args):
         state = _salin(state)
@@ -124,12 +120,6 @@ class PaslonContract:
             return False, salah, state
         target["aktif"] = False
         return True, "paslon dinonaktifkan (soft delete)", state
-
-    def daftar_paslon(self, state):
-        return _salin(state)
-
-    def baca_paslon(self, state, paslon_id):
-        return next((dict(p) for p in (state or []) if p["id"] == paslon_id), None)
 
 
 # ---------------------------------------------------------------- kunci pemilu
@@ -225,7 +215,7 @@ def jalankan_contract(state, fungsi, args):
     elif baru["status"] != "persiapan":
         ok, alasan = False, f"paslon hanya bisa diubah saat status persiapan (sekarang {baru['status']})"
     else:
-        ok, alasan, baru["paslon"] = getattr(PaslonContract("-"), fungsi)(baru["paslon"], args)
+        ok, alasan, baru["paslon"] = getattr(PaslonContract(), fungsi)(baru["paslon"], args)
     return ok, alasan, (baru if ok else state)
 
 

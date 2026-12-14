@@ -9,7 +9,7 @@ class TestContract(unittest.TestCase):
         self.assertEqual(len(addr), 40)
 
     def test_tambah_ok(self):
-        c = PaslonContract("addr")
+        c = PaslonContract()
         state = []
         ok, alasan, state2 = c.tambah_paslon(state, {"nomor": 1, "nama": "A", "visi": "v"})
         self.assertTrue(ok)
@@ -18,36 +18,30 @@ class TestContract(unittest.TestCase):
         self.assertTrue(state2[0]["aktif"])
 
     def test_tambah_empty_name_rejected(self):
-        c = PaslonContract("addr")
+        c = PaslonContract()
         ok, alasan, state2 = c.tambah_paslon([], {"nomor": 1, "nama": "", "visi": "v"})
         self.assertFalse(ok)
         self.assertEqual(state2, [])
 
     def test_tambah_duplicate_nomor_rejected(self):
-        c = PaslonContract("addr")
+        c = PaslonContract()
         state = [{"id": 1, "nomor": 1, "nama": "A", "visi": "v", "aktif": True}]
         ok, alasan, state2 = c.tambah_paslon(state, {"nomor": 1, "nama": "B", "visi": "w"})
         self.assertFalse(ok)
 
     def test_ubah_ok(self):
-        c = PaslonContract("addr")
+        c = PaslonContract()
         state = [{"id": 1, "nomor": 1, "nama": "A", "visi": "v", "aktif": True}]
         ok, alasan, state2 = c.ubah_paslon(state, {"id": 1, "nama": "A2", "visi": "v2"})
         self.assertTrue(ok)
         self.assertEqual(state2[0]["nama"], "A2")
 
     def test_hapus_soft_delete(self):
-        c = PaslonContract("addr")
+        c = PaslonContract()
         state = [{"id": 1, "nomor": 1, "nama": "A", "visi": "v", "aktif": True}]
         ok, alasan, state2 = c.hapus_paslon(state, {"id": 1})
         self.assertTrue(ok)
         self.assertFalse(state2[0]["aktif"])
-
-    def test_baca(self):
-        c = PaslonContract("addr")
-        state = [{"id": 1, "nomor": 1, "nama": "A", "visi": "v", "aktif": True}]
-        self.assertEqual(c.baca_paslon(state, 1)["nama"], "A")
-        self.assertIsNone(c.baca_paslon(state, 999))
 
     def test_replay_state(self):
         # build a fake chain-like list of objects
@@ -86,7 +80,7 @@ class TestContract(unittest.TestCase):
         self.assertTrue(state_paslon_dari_chain(chain)[0]["aktif"])
 
     def test_input_aneh_ditolak_tanpa_crash(self):
-        c = PaslonContract("addr")
+        c = PaslonContract()
         for args in ({"nomor": True, "nama": "A"}, {"nomor": 1.9, "nama": "A"}, {"nomor": 0, "nama": "A"},
                      {"nomor": 1, "nama": 5}, {"nomor": 1, "nama": "A" * 121}, {"nomor": "²", "nama": "A"}):
             ok, _, state = c.tambah_paslon([], args)
@@ -95,7 +89,7 @@ class TestContract(unittest.TestCase):
         self.assertEqual(bilangan_positif(" 3 "), 3)
 
     def test_ubah_gagal_tidak_mengubah_sebagian(self):
-        c = PaslonContract("addr")
+        c = PaslonContract()
         state = [{"id": 1, "nomor": 1, "nama": "A", "visi": "", "aktif": True},
                  {"id": 2, "nomor": 2, "nama": "B", "visi": "", "aktif": True}]
         ok, _, state2 = c.ubah_paslon(state, {"id": 1, "nama": "Baru", "nomor": 2})

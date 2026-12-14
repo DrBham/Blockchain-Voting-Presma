@@ -4,7 +4,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 
 import node
-from contract import (STATUS, buat_kunci_pemilu, dekripsi_pilihan, enkripsi_pilihan, jalankan_contract,
+from contract import (buat_kunci_pemilu, dekripsi_pilihan, enkripsi_pilihan, jalankan_contract,
                       state_awal)
 from node import Block, Blockchain, KonteksRantai, Transaksi, validasi_block
 
@@ -35,7 +35,6 @@ class TestContractPemilu(unittest.TestCase):
         cls.privat, cls.publik = buat_kunci_pemilu()
 
     def test_status_berurutan(self):
-        self.assertEqual(STATUS, ("persiapan", "dibuka", "ditutup", "dihitung"))
         state = state_dengan_paslon(self.publik)
         self.assertEqual(state["status"], "persiapan")
         self.assertFalse(jalankan_contract(state, "tutup_pemungutan", {})[0])

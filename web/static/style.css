@@ -17,7 +17,6 @@
   --accent: #9C4F58;        /* isi tombol utama, terang teks di atasnya 5:1 */
   --accent-hover: #A85A63;
   --accent-ink: #E0A3AA;    /* aksen sebagai teks di permukaan gelap */
-  --accent-soft: rgba(181, 97, 106, .14);
   --on-accent: #F7EDEE;
   --gold: #C4A86A;          /* ciri khas: awalan nol proof of work, juga status "sedang diproses" */
   --gold-soft: rgba(196, 168, 106, .14);
@@ -273,28 +272,8 @@ button { font: inherit; color: inherit; }
 .otp input.filled { background: var(--raised); }
 .otp.bad input { border-color: var(--danger); animation: geser .3s var(--ease); }
 @keyframes geser { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
-.otp-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 12px; font-size: 13px; color: var(--ink-2); }
-.otp-meta b { font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
 .linkish { background: none; border: 0; padding: 0; color: var(--accent-ink); font-size: 13px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .linkish:disabled { color: var(--muted); text-decoration: none; cursor: not-allowed; }
-
-.inbox {
-  position: fixed; right: 24px; bottom: 24px; z-index: 30; width: min(340px, calc(100vw - 32px));
-  background: var(--raised); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--float);
-  padding: 16px; opacity: 0; transform: translateY(12px); pointer-events: none;
-  transition: opacity .25s var(--ease), transform .25s var(--ease);
-}
-.inbox.show { opacity: 1; transform: none; pointer-events: auto; }
-.inbox .from { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; }
-.inbox .code { font-family: var(--mono); font-size: 26px; letter-spacing: .2em; margin: 8px 0 12px; color: var(--ink); }
-
-.toast {
-  position: fixed; left: 50%; bottom: 24px; z-index: 40; transform: translate(-50%, 12px);
-  padding: 10px 16px; border-radius: var(--r-md); background: var(--raised); border: 1px solid var(--line);
-  box-shadow: var(--float); font-size: 14px; opacity: 0; pointer-events: none;
-  transition: opacity .2s var(--ease), transform .2s var(--ease);
-}
-.toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 /* ---------- surat suara (momen utama) ---------- */
 
@@ -373,8 +352,6 @@ dialog::backdrop { background: rgba(8, 10, 13, .7); }
 .blk + .blk { margin-top: 20px; }
 .blk + .blk::before { content: ""; position: absolute; left: 28px; top: -21px; width: 1px; height: 20px; background: var(--line); }
 .blk .top { display: flex; justify-content: space-between; font-family: var(--font); font-size: 13px; color: var(--ink); margin-bottom: 6px; }
-.blk.mine { border-color: rgba(196, 168, 106, .35); }
-.blk.me { border-color: rgba(224, 163, 170, .45); }
 
 /* ---------- tabel ---------- */
 
@@ -385,19 +362,8 @@ dialog::backdrop { background: rgba(8, 10, 13, .7); }
 .table tr:last-child td { border-bottom: 0; }
 .table tbody tr { transition: background-color .15s var(--ease); }
 .table tbody tr:hover { background: rgba(200, 210, 222, .03); }
-.table tr.fresh { background: var(--gold-soft); }
 .table .r { text-align: right; }
 .paslon-no { width: 30px; height: 30px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--paper); color: var(--paper-ink); font-size: 14px; font-weight: 500; }
-
-/* ---------- saklar ---------- */
-
-.switch { position: relative; display: inline-flex; align-items: center; gap: 12px; cursor: pointer; font-size: 14px; }
-.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.switch .track { width: 44px; height: 26px; border-radius: 13px; background: var(--raised); border: 1px solid var(--line); position: relative; transition: background-color .2s var(--ease); }
-.switch .track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--ink-2); transition: transform .2s var(--ease), background-color .2s var(--ease); }
-.switch input:checked + .track { background: var(--accent); border-color: transparent; }
-.switch input:checked + .track::after { transform: translateX(18px); background: var(--on-accent); }
-.switch input:focus-visible + .track { box-shadow: var(--focus); }
 
 /* ---------- explorer ---------- */
 
@@ -407,7 +373,6 @@ dialog::backdrop { background: rgba(8, 10, 13, .7); }
 .block { background: var(--card); border: 1px solid var(--line-soft); border-radius: var(--r-md); transition: border-color .2s var(--ease); }
 .block[open] { border-color: var(--line); }
 .block.broken { border-color: rgba(224, 134, 141, .45); }
-.block.me { border-color: rgba(224, 163, 170, .35); }
 .block summary { list-style: none; cursor: pointer; min-height: 52px; padding: 8px 16px; font-size: 13px; border-radius: var(--r-md); }
 .block summary::-webkit-details-marker { display: none; }
 .block summary:hover { background: rgba(200, 210, 222, .03); }
