@@ -324,7 +324,7 @@ The menu comes back after every action. Type the numbers in this order:
 | Type | What it asks | What to enter | ✅ Expected result |
 | --- | --- | --- | --- |
 | `1` | Which node | After 6 seconds, the number of the line ending in `:5001`. If it is not listed, choose `0` and type `127.0.0.1:5001` | `Node target` shows the address |
-| `2` | NIM and password | Your NIM, for example `F55125001`, and a password. Nothing appears while you type the password | `Identitas voter F55125001 (dibuat)` |
+| `2` | NIM and password | Your NIM, for example `F55125001`, and a password. A new wallet needs at least 8 characters. Nothing appears while you type the password | `Identitas voter F55125001 (dibuat)` |
 | `3` | Nothing | | `Transaksi DITERIMA node` and `Akun web F55125001 dibuat` |
 | `4` | Candidate number | `1` or `2` | `Transaksi DITERIMA node`; the vote is now in the pool |
 | `7` | Nothing | Skip this if you want to do the race in Step 5 | `block berhasil ditambang dan ditambahkan` |
@@ -455,6 +455,7 @@ If you forgot the password of a wallet, delete only that file, for example `Remo
 | `NIM '...' belum terdaftar sebagai pemilih` | A wallet is not a registration. Use menu 3, or **Catat ke chain** in the web |
 | `kunci pengirim bukan kunci yang terdaftar` | The wallet on this laptop has another key than the registered one. Open the NIM on the committee laptop, with its web password |
 | `... punya akun web, pakai password akun web itu` | This NIM was registered on the web. Type the web password |
+| `password dompet baru minimal 8 karakter` | This NIM has no wallet yet and the password is too short. Choose `2` again with at least 8 characters |
 | `password dompet salah` | The wallet exists with another password. Type the old one, or see [Start over](#reset) |
 | `kunci panitia tidak ada di laptop ini` | Menu 3 works only where `seed_demo.py` ran. Use Laptop A, or register in the web |
 | `pemungutan belum dibuka atau sudah ditutup` | The committee must click **Buka pemungutan** |
@@ -883,7 +884,7 @@ python -m unittest discover -s tests
 ```
 
 ```text
-Ran 84 tests in 9.638s
+Ran 85 tests in 10.411s
 
 OK
 ```

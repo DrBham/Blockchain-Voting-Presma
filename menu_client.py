@@ -32,6 +32,9 @@ def buka_dompet(nim):
             akun_cli.samakan_dompet(nim, password)
         else:
             print("Akun web tidak disinkronkan: Flask tidak ada, aktifkan .venv dulu")
+    # Hanya dompet baru: dompet lama berpassword pendek (mis. demo123) tetap bisa dibuka
+    if len(password.decode()) < 8 and not Path(f"dompet_{nim}.pem").exists():
+        raise ValueError("password dompet baru minimal 8 karakter")
     return Dompet(nim, password)
 
 

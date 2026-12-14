@@ -47,7 +47,7 @@ class TestDaftarPemilih(unittest.TestCase):
         tx.tanda_tangani(privat)
         self.assertTrue(self.bc.tambah_transaksi(tx)[0])
 
-    def buka(self, password="123"):
+    def buka(self, password="rahasia1"):
         with mock.patch("getpass.getpass", return_value=password):
             return menu_client.buka_dompet(NIM)
 
@@ -66,7 +66,7 @@ class TestDaftarPemilih(unittest.TestCase):
         c = app_uji(Path.cwd()).test_client()
         with c.session_transaction() as s:
             s["csrf_token"] = "t"
-        r = c.post("/masuk", data={"csrf_token": "t", "nim": NIM, "pw": "123", "kode": self.kode[0]})
+        r = c.post("/masuk", data={"csrf_token": "t", "nim": NIM, "pw": "rahasia1", "kode": self.kode[0]})
         self.assertTrue(r.headers.get("Location", "").endswith("/bilik"))
         with c.application.app_context():
             db.engine.dispose()
@@ -77,13 +77,20 @@ class TestDaftarPemilih(unittest.TestCase):
         akun_cli.simpan_akun(dompet_web)
         dompet_web.berkas.unlink()
         with mock.patch.object(akun_cli, "samakan_dompet"):
-            lain = self.buka("456")
+            lain = self.buka("rahasia2")
         self.assertNotEqual(lain.public_key_pem, dompet_web.public_key_pem)
         with self.assertRaises(ValueError):
-            self.buka("456")  # password bukan password akun web: dompet lama tidak disentuh
+            self.buka("rahasia2")  # password bukan password akun web: dompet lama tidak disentuh
         self.assertEqual(len(list(Path().glob("dompet_*.pem"))), 1)
         self.assertEqual(self.buka().public_key_pem, dompet_web.public_key_pem)
         self.assertEqual(len(list(Path().glob(f"dompet_{NIM}.lama-*.pem"))), 1)
+
+    def test_password_dompet_baru_minimal_8_karakter(self):
+        with self.assertRaisesRegex(ValueError, "minimal 8 karakter"):
+            self.buka("1234567")
+        self.assertEqual(list(Path().glob("dompet_*.pem")), [])
+        lama = menu_client.Dompet(NIM, b"demo123")  # dompet lama berpassword pendek tetap bisa dibuka
+        self.assertEqual(self.buka("demo123").public_key_pem, lama.public_key_pem)
 
     def test_ditolak_node_tidak_membuat_akun_web(self):
         muat_atau_buat_admin(self.admin)  # contract belum dideploy
