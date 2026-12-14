@@ -1,6 +1,6 @@
 # Two-Laptop Demo Guide
 
-One run across two computers that covers every demo checkpoint of Project Based 1 (PB1) and Project Based 2 (PB2). For the project overview and the one-computer trial, see the [main README](README.md).
+One run across two computers that covers every demo checkpoint of Project Based 1 (PB1) and Project Based 2 (PB2). For the project overview and the one-computer trial, see the [main README](README.md). To register your own NIMs or race both laptops to mine a block, follow [How to use it](README.md#-how-to-use-it).
 
 | Laptop | Runs | Address |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ flowchart LR
 
 ## 1. Prepare both laptops
 
-1. Do step 1 of the [Quick start](README.md#-quick-start) on both laptops and use the same version of the code.
+1. Do [Step 1](README.md#step-1) of the main README on both laptops and use the same version of the code.
 2. Connect both to the same network. A phone hotspot is the most reliable, because campus Wi-Fi often blocks traffic between devices.
 3. Open the ports in PowerShell **as Administrator**:
 
@@ -41,7 +41,7 @@ flowchart LR
 
 ## 2. Start the nodes
 
-Use one terminal per node and keep them visible: most proof appears in their logs.
+Every terminal must be in the project folder with the virtual environment active (`.\.venv\Scripts\Activate.ps1`). Use one terminal per node and keep them visible: most proof appears in their logs.
 
 ```powershell
 # Laptop A
@@ -72,7 +72,7 @@ Open <http://127.0.0.1:5000/panitia> and sign in.
 | **PB2-1** | Dashboard, **Node** card | Every node is **Aktif** |
 | **PB2-6** | Node log on A | `CONTRACT DEPLOYED` with the contract address, then `STATE CONTRACT BERUBAH` in block 1 |
 
-To deploy live instead of seeding, skip the seed and follow [Scenario 5](README.md#empty-chain). Block numbers below then shift, and the sample NIMs in step 5 are missing until you run the seed.
+To deploy live instead of seeding, skip the seed and follow [Demo 4](README.md#empty-chain). Block numbers below then shift, and the sample NIMs in step 5 are missing until you run the seed.
 
 ## 4. Manage candidates from the web (PB2)
 

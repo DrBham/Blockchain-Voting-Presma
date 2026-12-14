@@ -8,16 +8,31 @@ import sys
 import threading
 import time
 import urllib.error
+from pathlib import Path
 
 import client
 from client import Dompet, discovery_listener, kirim_block_palsu, kirim_transaksi, panggil_node
 from contract import enkripsi_pilihan
 from node import Transaksi
+from web.config import ADMIN_WALLET_PATH
+from web.wallet import muat_atau_buat_admin
+
+try:
+    from web import akun_cli
+except ImportError:  # Flask belum terpasang: CLI tetap jalan, tanpa sinkronisasi akun web
+    akun_cli = None
 
 
 def buka_dompet(nim):
     """Dompet terenkripsi password; password ditanya tanpa ditampilkan di layar."""
-    return Dompet(nim, getpass.getpass(f"Password dompet {nim.upper().strip()}: ").encode("utf-8"))
+    nim = nim.upper().strip()
+    password = getpass.getpass(f"Password dompet {nim}: ").encode("utf-8")
+    if Path(ADMIN_WALLET_PATH).exists():  # hanya laptop panitia yang menyimpan akun web
+        if akun_cli:
+            akun_cli.samakan_dompet(nim, password)
+        else:
+            print("Akun web tidak disinkronkan: Flask tidak ada, aktifkan .venv dulu")
+    return Dompet(nim, password)
 
 
 def kunci_pemilu(alamat):
@@ -68,12 +83,14 @@ def tampilkan_kirim(alamat, tx):
     kode, hasil = kirim_transaksi(alamat, tx)
     if kode in (200, 201):
         print(f"Transaksi DITERIMA node: {hasil['pesan']} (pending di pool: {hasil['pool']})")
-    else:
-        print(f"Transaksi DITOLAK node (HTTP {kode}): {hasil.get('error')}")
+        return True
+    print(f"Transaksi DITOLAK node (HTTP {kode}): {hasil.get('error')}")
+    return False
 
 
 BANTUAN = """Perintah:
   identitas <NIM>                               buat/lihat identitas voter
+  daftar <node> <NIM>                           catat pemilih ke chain (hanya laptop panitia)
   vote <node> <nomor_paslon> <NIM>              buat, tanda tangani, kirim suara ke pool
   vote_ubah <node> <Paslon> <PaslonDiubah> <NIM>  suara diubah SETELAH ditandatangani (harus ditolak)
   pool <node>                                   lihat transaksi pending
@@ -98,6 +115,35 @@ def perintah_vote(arg):
     dompet = buka_dompet(arg[2])
     tampilkan_identitas(dompet)
     kirim_vote(arg[0], dompet, int(arg[1]))
+
+
+def daftarkan_pemilih(alamat, dompet):
+    """Catat NIM + public key dompet ke chain (REGISTER) dengan kunci panitia, lalu buatkan akun web dengan kunci sama."""
+    if not Path(ADMIN_WALLET_PATH).exists():  # jangan sampai kunci baru dibuat: pasti ditolak node
+        raise ValueError(f"kunci panitia tidak ada di laptop ini ({ADMIN_WALLET_PATH})")
+    if not akun_cli:
+        raise ValueError("Flask tidak ada, aktifkan .venv dulu supaya akun web ikut dibuat")
+    _, info = panggil_node(alamat, f"pemilih/{dompet.nim}")
+    if info.get("public_key") == dompet.public_key_pem:
+        print(f"{dompet.nim} sudah terdaftar di chain dengan kunci ini")
+    elif not _kirim_registrasi(alamat, dompet):
+        return
+    if akun_cli.simpan_akun(dompet):
+        print(f"Akun web {dompet.nim} dibuat dengan password yang sama. "
+              "Kode pemilih ada di email, atau di baris [EMAIL GAGAL] di atas")
+
+
+def _kirim_registrasi(alamat, dompet):
+    privat, publik = muat_atau_buat_admin(ADMIN_WALLET_PATH)
+    tx = Transaksi("admin", None, publik, tipe="REGISTER",
+                   payload={"nim": dompet.nim, "public_key": dompet.public_key_pem})
+    tx.tanda_tangani(privat)
+    print(f"Mendaftarkan {dompet.nim} ke chain")
+    return tampilkan_kirim(alamat, tx)
+
+
+def perintah_daftar(arg):
+    daftarkan_pemilih(arg[0], buka_dompet(arg[1]))
 
 
 # [CHECKPOINT 3] Transaksi diubah SETELAH ditandatangani -> harus ditolak node
@@ -230,8 +276,8 @@ def menu_interaktif():
             print(f"Node target : {target_node or '(belum dipilih)'}")
             print(f"Pemilih     : {dompet.nim if dompet else '(belum dipilih)'}")
             print("1. Pilih/refresh node (auto-discover)")
-            print("2. Pilih/ganti pemilih (NIM)")
-            print("3. Lihat identitas")
+            print("2. Pilih/buat dompet pemilih (NIM)")
+            print("3. Daftarkan pemilih ke chain (laptop panitia)")
             print("4. Kirim vote")
             print("5. Uji vote_ubah (signature)")
             print("6. Lihat pool")
@@ -264,7 +310,7 @@ def menu_interaktif():
 
                 if pilihan == "3":
                     if dompet:
-                        tampilkan_identitas(dompet)
+                        daftarkan_pemilih(target_node, dompet)
                     else:
                         print("Pilih pemilih terlebih dahulu (menu 2).")
                 elif pilihan == "4":
@@ -332,6 +378,7 @@ def menu_interaktif():
 
 PERINTAH = {
     "identitas": perintah_identitas,
+    "daftar": perintah_daftar,
     "vote": perintah_vote,
     "vote_ubah": perintah_vote_ubah,
     "pool": perintah_pool,

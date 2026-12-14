@@ -28,6 +28,7 @@ class Dompet:
             raise ValueError(f"NIM '{nim}' tidak valid (1 huruf + 7-8 digit)")
         if not password:
             raise ValueError("password dompet tidak boleh kosong")
+        self.password = password  # dipakai saat dompet dijadikan akun web
         self.berkas = Path(f"dompet_{self.nim}.pem")
 
         if self.berkas.exists():

@@ -56,93 +56,245 @@ The user interface and console logs are in Indonesian. Words you will see:
 | Public pages | Live results board (per-pair numbers only after counting, withheld if the chain is invalid) and a chain explorer with search by NIM, block number, or hash, plus a tamper demo for the committee |
 | Hardening | One vote per registered NIM with the registered key only, replay of old signatures blocked, CSRF tokens, 5 MB request limit, peer address validation, tamper endpoint local-only |
 
-## 🚀 Quick start
+## 📖 How to use it
 
-Needs Python 3.9 or newer (tested on 3.12) and Windows PowerShell. On macOS or Linux use `source .venv/bin/activate` and `export NODE_URL=...`.
+Everything is in this one section. Follow the steps in order and open only the box that matches your setup.
 
-1. Clone and install:
+```mermaid
+flowchart LR
+    P[Step 1<br/>Prepare] --> A[Step 2A<br/>ONE laptop]
+    P --> B[Step 2B<br/>TWO laptops]
+    A --> O[Step 3<br/>Open the vote]
+    B --> O
+    O --> W[Step 4A<br/>WEB]
+    O --> C[Step 4B<br/>CLI]
+    W --> R[Step 5<br/>Mining race]
+    C --> R
+    R --> H[Step 6<br/>Count]
+    classDef satu fill:#DBEAFE,stroke:#2563EB,color:#1E3A8A
+    classDef dua fill:#DCFCE7,stroke:#16A34A,color:#14532D
+    classDef web fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef cli fill:#EDE9FE,stroke:#7C3AED,color:#4C1D95
+    class A satu
+    class B dua
+    class W web
+    class C cli
+```
+
+| You have | You want to use | Follow these steps |
+| --- | --- | --- |
+| 🟦 **One** laptop | 🟨 **Web** (browser) | [1](#step-1) → [2A](#step-2a) → [3](#step-3) → [4A](#step-4a) → [6](#step-6) |
+| 🟦 **One** laptop | 🟪 **CLI** (terminal) | [1](#step-1) → [2A](#step-2a) → [3](#step-3) → [4B](#step-4b) → [5](#step-5) → [6](#step-6) |
+| 🟩 **Two** laptops | 🟨 **Web** (browser) | [1](#step-1) → [2B](#step-2b) → [3](#step-3) → [4A](#step-4a) → [6](#step-6) |
+| 🟩 **Two** laptops | 🟪 **CLI** (terminal) | [1](#step-1) → [2B](#step-2b) → [3](#step-3) → [4B](#step-4b) → [5](#step-5) → [6](#step-6) |
+
+You can mix web and CLI in one run. Something went wrong? See [Troubleshooting](#troubleshooting). To repeat from zero, see [Start over](#reset).
+
+| Word | Meaning |
+| --- | --- |
+| Node | A running copy of the blockchain. These steps use two: port `5001` and port `5002` |
+| Pool | Waiting room for votes that are not in a block yet |
+| Mining, proof of work | Searching for a number (nonce) that gives the block a hash starting with enough zeros; this puts the pool into a block |
+| Difficulty | How many zeros the hash needs. These steps use `5`, about 15 seconds per block on average, so the race is visible |
+| Wallet | The file `dompet_<NIM>.pem` with a voter's private key, locked with a password |
+| Committee (*panitia*) | Whoever registers voters and opens the vote |
+
+---
+
+<a id="step-1"></a>
+
+### Step 1: Prepare every laptop (once)
+
+On every laptop, install Python 3.9 or newer, then run this in PowerShell:
+
+```powershell
+git clone https://github.com/DrBham/Blockchain---Voting-Presma.git
+cd Blockchain---Voting-Presma
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
+
+**Every new terminal** needs two things before any command below: be in the project folder, and have the virtual environment active.
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+✅ The prompt starts with `(.venv)`. If PowerShell blocks the script, run `Set-ExecutionPolicy -Scope Process Bypass` first.
+
+If you ran the system before, [start over](#reset) first so old accounts do not mix with the new chain.
+
+---
+
+### Step 2: Start the system
+
+Choose **2A or 2B**, not both.
+
+<a id="step-2a"></a>
+
+#### 🟦 Step 2A: ONE laptop
+
+<details>
+<summary><b>Open the steps for ONE laptop</b></summary>
+
+Open four terminals, all in the project folder with `(.venv)` active.
+
+| Terminal | Job | Keep it open? |
+| --- | --- | --- |
+| 1 | Node 5001 | Yes, it prints the mining log |
+| 2 | Node 5002 | Yes, it prints the mining log |
+| 3 | Web app | Yes, it prints the voter codes |
+| 4 | Your commands | Yes |
+
+1. Terminal 1:
 
    ```powershell
-   git clone https://github.com/DrBham/Blockchain-Voting-Presma.git
-   cd Blockchain-Voting-Presma
-   python -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   python -m pip install -r requirements.txt
+   python menu_node.py 5001 127.0.0.1:5002 5
    ```
 
-2. Start two nodes, each in its own terminal with the virtual environment activated:
+2. Terminal 2:
 
    ```powershell
-   python menu_node.py 5001 127.0.0.1:5002
+   python menu_node.py 5002 127.0.0.1:5001 5
    ```
 
-   ```powershell
-   python menu_node.py 5002 127.0.0.1:5001
-   ```
-
-3. In a third terminal, seed the demo election (or skip this step and [start from an empty chain](#empty-chain)): deploy the contract, add Paslon 1 and 2, and register six sample NIMs for the command-line client.
+   ✅ Both print the same `Genesis` line and `Difficulty: 5`.
+3. Terminal 4, add the sample election (contract, Paslon 1 and 2, six sample NIMs):
 
    ```powershell
    python seed_demo.py 127.0.0.1:5001
    ```
 
-   ```text
-     deploy contract: diterima
-     tambah paslon 1: diterima
-     tambah paslon 2: diterima
-     REGISTER A12119001: diterima
-     ...
-   Tambang: block 1
-   Status persiapan | terdaftar 6 | panjang chain 2
-   ```
-
-4. In the same terminal, start the web app:
+   ✅ The last lines say `Tambang: block 1` and `Status persiapan | terdaftar 6 | panjang chain 2`.
+4. Terminal 3, start the web app:
 
    ```powershell
-   $env:NODE_URL = "http://127.0.0.1:5001"
    python -m flask --app web.app run --port 5000
    ```
 
-5. Open <http://127.0.0.1:5000>. The committee room is at <http://127.0.0.1:5000/panitia> with the local demo password `panitia-demo`.
+   ✅ It prints `Running on http://127.0.0.1:5000`.
 
-> [!TIP]
-> If PowerShell blocks `Activate.ps1`, run `Set-ExecutionPolicy -Scope Process Bypass` in that terminal first. To receive voter codes in a real inbox, run `docker compose up -d mailpit` and open <http://localhost:8025>; without Mailpit the web terminal prints each code.
+Continue with [Step 3](#step-3).
 
-`seed_demo.py` writes `kunci_pemilu.pem` (election private key), `dompet_admin.pem` (committee key) and `dompet_<NIM>.pem` (sample voter wallets, password `demo123`) into the repo folder. All of them are ignored by Git. It does not open the vote; the committee does that from the web.
+</details>
 
-## 🎮 Try it
+<a id="step-2b"></a>
 
-There are two command-line trials besides the web scenarios below:
+#### 🟩 Step 2B: TWO laptops
 
-| Trial | You need | Shows |
+<details>
+<summary><b>Open the steps for TWO laptops</b></summary>
+
+| Laptop | Terminal | Job |
 | --- | --- | --- |
-| [Option A: one computer](#option-a-one-computer-three-docker-nodes) | Docker Desktop | Three nodes, all Project Based 1 checkpoints |
-| [Option B: two laptops](#option-b-two-laptops-peer-to-peer) | Two computers on one network | The same checkpoints across real machines |
+| **A** (committee) | 1 | Node 5001 |
+| **A** | 2 | Web app; prints the voter codes |
+| **A** | 3 | Your commands |
+| **B** | 1 | Node 5002 |
+| **B** | 2 | Commands on Laptop B |
 
-The web scenarios start from the Quick start state: two nodes, seeded chain, web app on port 5000.
+1. Connect both laptops to the same network. A phone or laptop hotspot is the most reliable, because campus Wi-Fi often blocks traffic between devices.
+2. Run `ipconfig` on both and write down the **IPv4 Address** of that network. Below, `<IP_A>` and `<IP_B>` stand for those two addresses, for example `192.168.137.1` and `192.168.137.92`.
+3. Open the ports once, in PowerShell **as Administrator**.
 
-### Scenario 1: Vote as a student
+   Laptop A:
 
-1. Open <http://127.0.0.1:5000> and click **Mulai sebagai pemilih**. Enter a NIM such as `F55126001` (one faculty letter and 7 or 8 digits), a password of at least 8 characters twice, and click **Daftar dan buat dompet**.
-   ✅ **Email kampus** fills itself as `F55126001@untad.ac.id` and the page **Cek email kampusmu** asks for a 6-digit code.
-2. Get the code from Mailpit (<http://localhost:8025>) or from the web terminal:
-
-   ```text
-   [EMAIL GAGAL] SMTP localhost:1025 (...). Kode pemilih untuk F55126001@untad.ac.id: 063649
+   ```powershell
+   New-NetFirewallRule -DisplayName "Presma A" -Direction Inbound -Protocol TCP -LocalPort 5000,5001 -Action Allow
    ```
 
-   Type it into the six **Kode pemilih** boxes.
-   ✅ The page moves to **Masuk ke bilik suara** with the message *Akun aktif*. Keep the code: you need it again to sign in.
-3. In a new tab open <http://127.0.0.1:5000/panitia>, enter `panitia-demo`, and click **Catat 1 ke chain** in **Antrean registrasi ke chain**.
-   ✅ *1 registrasi dicatat ke chain*; the NIM row shows **Tercatat**. The node logs a `REGISTER NIM F55126001` transaction in a new block.
-4. Click **Buka pemungutan** and confirm.
-   ✅ The status tag changes to **Pemungutan dibuka**. Candidate pairs can no longer change.
-5. Back on **Masuk ke bilik suara**, enter the NIM, password and code, then click **Masuk dan buka bilik**.
-   ✅ **Bilik suara** shows the ballots for Paslon 1 and Paslon 2.
-6. Click a ballot, click **Kirim suara**, then **Setuju, kirim suara** (or **Batal, pilih ulang** to go back).
-   ✅ **Suaramu tercatat** shows the block number, nonce, hash and your signature. The explorer shows your NIM and a piece of the ciphertext, never your choice.
-7. Open **Explorer chain** and search for `F55126001`.
-   ✅ Two blocks are listed: the `REGISTER` from the committee and your `VOTE`. A NIM with only a `REGISTER` has no vote on the chain yet.
+   Laptop B:
+
+   ```powershell
+   New-NetFirewallRule -DisplayName "Presma B" -Direction Inbound -Protocol TCP -LocalPort 5002 -Action Allow
+   ```
+
+4. Laptop A, terminal 1:
+
+   ```powershell
+   python menu_node.py 5001 <IP_B>:5002 5
+   ```
+
+5. Laptop B, terminal 1:
+
+   ```powershell
+   python menu_node.py 5002 <IP_A>:5001 5
+   ```
+
+   ✅ Both print the same `Genesis` line and `Difficulty: 5`. The difficulty must be the same on both.
+6. Check the connection from both sides, in a free terminal.
+
+   Laptop A:
+
+   ```powershell
+   Test-NetConnection <IP_B> -Port 5002
+   ```
+
+   Laptop B:
+
+   ```powershell
+   Test-NetConnection <IP_A> -Port 5001
+   ```
+
+   ✅ Both end with `TcpTestSucceeded : True`. If not, fix this before going on.
+7. Laptop A, terminal 3, add the sample election. Run this on Laptop A only, because it creates the committee key there:
+
+   ```powershell
+   python seed_demo.py 127.0.0.1:5001
+   ```
+
+   ✅ Laptop B's node logs `block 1 DITERIMA dari peer`.
+8. Laptop A, terminal 2, start the web app so Laptop B can open it too. Choose your own committee password:
+
+   ```powershell
+   $env:PANITIA_PASSWORD = "<choose-a-password>"
+   ```
+
+   ```powershell
+   python -m flask --app web.app run --host 0.0.0.0 --port 5000
+   ```
+
+Run one web app only, on Laptop A. Laptop B opens `http://<IP_A>:5000` in its browser.
+
+Continue with [Step 3](#step-3).
+
+</details>
+
+---
+
+<a id="step-3"></a>
+
+### Step 3: Open the vote (always in the web)
+
+1. On the laptop that runs the web app, open <http://127.0.0.1:5000/panitia> and sign in. The password is `panitia-demo`, or the one you chose in Step 2B.
+2. Click **Buka pemungutan** and confirm. The page waits while the node mines, often 15 seconds and sometimes over a minute.
+   ✅ The status tag says **Pemungutan dibuka**.
+
+---
+
+### Step 4: Register and vote
+
+Choose **4A or 4B** for each voter.
+
+<a id="step-4a"></a>
+
+#### 🟨 Step 4A: in the WEB (browser)
+
+<details>
+<summary><b>Open the steps for the WEB</b></summary>
+
+Use any browser. On Laptop B, replace `127.0.0.1` with `<IP_A>`.
+
+1. Open <http://127.0.0.1:5000> and click **Mulai sebagai pemilih**. Enter your NIM, a password of at least 8 characters twice, and click **Daftar dan buat dompet**.
+2. Find the 6-digit code in the **web app terminal**, in the line `Kode pemilih untuk <NIM>@untad.ac.id`. Type it into the page, and keep it: you need it again in step 4.
+   ✅ *Akun aktif*.
+3. The committee opens `/panitia` and clicks **Catat 1 ke chain**.
+   ✅ The NIM shows **Tercatat**. Without this step the voter cannot vote.
+4. Sign in with NIM, password and code, choose a ballot, then click **Kirim suara** and **Setuju, kirim suara**.
+   ✅ **Suaramu tercatat** with the block number. The web app mines this block by itself.
+5. Open **Explorer chain** and search for your NIM.
+   ✅ Two blocks are listed: the `REGISTER` and your `VOTE`. The choice itself stays encrypted.
 
 <img src="docs/images/bilik.png" alt="Voting booth with ballots for Paslon 1 and Paslon 2 and the confirm dialog asking to send the vote for Paslon 1" width="820">
 
@@ -150,8 +302,179 @@ The web scenarios start from the Quick start state: two nodes, seeded chain, web
 
 A wrong code counts down (*Sisa 4 percobaan*); after 5 wrong tries the code is void and **Kirim ulang kode** sends a new one, at most once every 60 seconds. A NIM that registered but did not confirm stays locked for 15 minutes before it can register again.
 
+To receive codes in a local inbox, run `docker compose up -d mailpit` before Step 2 and open <http://localhost:8025>.
+
+</details>
+
+<a id="step-4b"></a>
+
+#### 🟪 Step 4B: in the CLI (terminal)
+
 <details>
-<summary>Scenario 2: Close the vote and count it</summary>
+<summary><b>Open the steps for the CLI</b></summary>
+
+Use a free terminal on the committee laptop (terminal 4 on one laptop, terminal 3 on Laptop A). Registration needs the committee key, so menu 3 does not work on Laptop B; a voter there uses [the web app](#step-4a).
+
+```powershell
+python menu_client.py
+```
+
+The menu comes back after every action. Type the numbers in this order:
+
+| Type | What it asks | What to enter | ✅ Expected result |
+| --- | --- | --- | --- |
+| `1` | Which node | After 6 seconds, the number of the line ending in `:5001`. If it is not listed, choose `0` and type `127.0.0.1:5001` | `Node target` shows the address |
+| `2` | NIM and password | Your NIM, for example `F55125001`, and a password. Nothing appears while you type the password | `Identitas voter F55125001 (dibuat)` |
+| `3` | Nothing | | `Transaksi DITERIMA node` and `Akun web F55125001 dibuat` |
+| `4` | Candidate number | `1` or `2` | `Transaksi DITERIMA node`; the vote is now in the pool |
+| `7` | Nothing | Skip this if you want to do the race in Step 5 | `block berhasil ditambang dan ditambahkan` |
+
+Choose the node **before** registering or voting, and register (`3`) **before** voting (`4`).
+
+**One NIM, one account.** On the committee laptop the CLI and the web app share the same key and password:
+
+- A NIM registered with menu 3 can sign in on the web. Its 6-digit code is in the CLI terminal, in the line `Kode pemilih untuk ...`.
+- A NIM registered on the web can vote in the CLI: choose `2` and type its **web** password. Skip menu 3 if the committee already clicked **Catat ke chain**.
+
+The sample NIMs `A12119001`, `A12119002`, `C30119001`, `C30119002`, `F55119001` and `F55119002` are already registered, with password `demo123`. Skip menu 3 for them.
+
+<details>
+<summary>What every menu number does, and the same action as one command</summary>
+
+`<node>` is `host:port`, for example `127.0.0.1:5001`.
+
+| Menu | Action | Single command after `python menu_client.py` |
+| --- | --- | --- |
+| 1 | Choose a node, or search again | not needed: each command names its node |
+| 2 | Create or open a wallet | `identitas <NIM>` |
+| 3 | Register the voter on the chain | `daftar <node> <NIM>` |
+| 4 | Vote | `vote <node> <candidate_number> <NIM>` |
+| 5 | Change a vote after signing; the node must reject it | `vote_ubah <node> <signed_number> <changed_number> <NIM>` |
+| 6 | Show waiting transactions | `pool <node>` |
+| 7 | Mine the pool into a block | `mine <node>` |
+| 8 | Show every block | `chain <node>` |
+| 9 | Check the whole chain | `validate <node>` |
+| 10 | Show the vote count | `tally <node>` |
+| 11 | Demo: damage an old block (only on the node's own laptop) | `tamper <node> <index>` |
+| 12 | Connect two nodes | `add_peer <node> <peer>` |
+| 13 | Copy the longest valid chain; also repairs a damaged one | `resolve <node>` |
+| 14 | Send a fake block; the node must reject it | `palsu <node>` |
+| 0 | Quit | |
+
+</details>
+
+</details>
+
+---
+
+<a id="step-5"></a>
+
+### Step 5: Race two nodes to mine a block
+
+Both nodes try to mine the same votes; the first valid block wins. Each node does the work on the laptop it runs on, so on one laptop the two nodes share one processor.
+
+1. Send one vote from the CLI (menu `4`) and do **not** mine it. CLI votes wait in the pool. Web votes cannot be raced, because the web app mines them at once.
+2. Check that the vote is waiting:
+
+   ```powershell
+   python menu_client.py pool 127.0.0.1:5001
+   ```
+
+   ✅ `Transaksi pending di 127.0.0.1:5001: 1`, or `2` if you just registered this NIM with menu 3. The other node receives the same transactions by itself. Do not click anything in the committee room now, because that would mine the vote.
+3. Type one command in each of two free terminals, count down, and press Enter together. On one laptop, quit the menu with `0` and open a fifth terminal. On two laptops, run the first on Laptop A and the second on Laptop B.
+
+   ```powershell
+   python menu_client.py mine 127.0.0.1:5001
+   ```
+
+   ```powershell
+   python menu_client.py mine 127.0.0.1:5002
+   ```
+
+4. Read the result in the two **node** terminals:
+
+   | Node | Log |
+   | --- | --- |
+   | Winner | `Nonce ditemukan`, `Hash hasil`, `Lama menambang  : ... detik`, then `BLOCK DITERIMA RANTAI` |
+   | Loser | `MINING DIBATALKAN: block N dari peer diterima lebih dulu` |
+
+5. Check that both chains are the same. Run each command on the laptop where that node runs:
+
+   ```powershell
+   python menu_client.py validate 127.0.0.1:5001
+   ```
+
+   ```powershell
+   python menu_client.py validate 127.0.0.1:5002
+   ```
+
+   ✅ Both say `Rantai VALID` with the same number of blocks.
+
+For another round, vote with another registered NIM and repeat. The winner changes, because finding a nonce is luck as well as speed. If one side answers `pool kosong`, the other node finished before you pressed Enter.
+
+---
+
+<a id="step-6"></a>
+
+### Step 6: Count the votes
+
+1. In the committee room click **Tutup pemungutan** and confirm. Votes still in the pool are mined first.
+2. Click **Buka kunci dan hitung** and confirm.
+3. Click **Lihat hasil**, or run `python menu_client.py tally 127.0.0.1:5001`.
+   ✅ Votes per candidate pair. Before this step the numbers stay secret.
+
+---
+
+<a id="reset"></a>
+
+### Start over
+
+The chain lives only in the memory of the nodes, so it is gone when **all** nodes stop.
+
+1. Press `Ctrl+C` in every node terminal and in the web app terminal, on both laptops.
+2. On the committee laptop, delete the web accounts:
+
+   ```powershell
+   Remove-Item web_state.db
+   ```
+
+   If Windows says the file is in use, the web app is still running.
+
+3. Repeat from Step 2. Keep the `.pem` files: the same wallets and passwords work on the new chain, but each NIM must be registered again.
+
+If you forgot the password of a wallet, delete only that file, for example `Remove-Item dompet_F55125001.pem`, **after** step 1. Deleting it while the chain still runs means that NIM can no longer vote from the CLI.
+
+<a id="troubleshooting"></a>
+
+### Troubleshooting
+
+| Message or symptom | Cause and fix |
+| --- | --- |
+| `No module named flask` or *Flask tidak ada* | The terminal has no `(.venv)`. Run `.\.venv\Scripts\Activate.ps1` |
+| `can't open file ... seed_demo.py` | The terminal is in another folder, or the file was deleted. Go to the project folder; restore it with `git restore seed_demo.py` |
+| `NIM '...' belum terdaftar sebagai pemilih` | A wallet is not a registration. Use menu 3, or **Catat ke chain** in the web |
+| `kunci pengirim bukan kunci yang terdaftar` | The wallet on this laptop has another key than the registered one. Open the NIM on the committee laptop, with its web password |
+| `... punya akun web, pakai password akun web itu` | This NIM was registered on the web. Type the web password |
+| `password dompet salah` | The wallet exists with another password. Type the old one, or see [Start over](#reset) |
+| `kunci panitia tidak ada di laptop ini` | Menu 3 works only where `seed_demo.py` ran. Use Laptop A, or register in the web |
+| `pemungutan belum dibuka atau sudah ditutup` | The committee must click **Buka pemungutan** |
+| `sudah menggunakan hak pilihnya!` | One NIM has one vote. Use another NIM |
+| `pool kosong` | There is nothing to mine. Send a vote first |
+| *token CSRF tidak valid* | The page is older than the running web app, or two web apps share one address. Run one web app and reload the page |
+| `TcpTestSucceeded : False` | Check that both nodes run, the addresses are right, and the firewall rules exist |
+| Nodes reject each other's blocks | Stop all nodes and start them with the same difficulty |
+| *Node tidak terjangkau* in the web app | Start a node and check `NODE_URL` points to it |
+| *Akun belum dicatat panitia ke chain* in the booth | The committee must click **Catat ... ke chain** first |
+| *Ditolak: contract belum dideploy di chain* | Click **Deploy contract** in the committee room, or run `seed_demo.py` |
+| The receipt stays on *Menunggu ditambang* | The node is still mining. If the node log shows no `PROOF OF WORK`, run `python menu_client.py mine 127.0.0.1:5001` |
+| `kunci pemilu di chain bukan pasangan kunci_pemilu.pem lokal` from the seed | The nodes still hold a chain from another key file; restart the nodes and seed again |
+
+## 🎮 More demos
+
+These start from a running system ([Step 2](#step-2a)). For all graded checkpoints in one run on two laptops, follow [README_CHECKPOINT_2_LAPTOP.md](README_CHECKPOINT_2_LAPTOP.md).
+
+<details>
+<summary>Demo 1: What stays secret until the count</summary>
 
 1. Before closing, run `python menu_client.py tally 127.0.0.1:5001`.
    ✅ `Perolehan per paslon masih rahasia: suara terenkripsi sampai kunci pemilu dibuka (status dihitung).` The board at **/papan** shows only the number of votes received.
@@ -167,9 +490,9 @@ A wrong code counts down (*Sisa 4 percobaan*); after 5 wrong tries the code is v
 </details>
 
 <details>
-<summary>Scenario 3: Tamper with a block, then repair it</summary>
+<summary>Demo 2: Tamper with a block, then repair it</summary>
 
-The explorer's tamper button works only when the web app talks to a node on the same machine (the Quick start setup). With Docker nodes, use the command line instead ([Option A, step 10](#option-a-one-computer-three-docker-nodes)).
+The explorer's tamper button works only when the web app talks to a node on the same machine (Step 2A or 2B). With Docker nodes, use the command line instead ([Docker checkpoints, step 9](#cli-walkthrough)).
 
 1. Signed in as committee, open **Explorer chain**, expand a block that holds a vote, and click **Uji: ubah isi block ini**.
    ✅ The header shows **Rusak mulai block #N**; that block is marked **Data berubah** and every later block **Ikut tidak sah**, because their previous hashes point to the old content.
@@ -185,9 +508,9 @@ The explorer's tamper button works only when the web app talks to a node on the 
 </details>
 
 <details>
-<summary>Scenario 4: Manage candidate pairs (before opening the vote)</summary>
+<summary>Demo 3: Manage candidate pairs (before opening the vote)</summary>
 
-The contract accepts candidate changes only while the status is **Belum dibuka** (preparing). Use a freshly seeded chain (see [Reset](#reset)).
+The contract accepts candidate changes only while the status is **Belum dibuka** (preparing). Use a freshly seeded chain (see [Start over](#reset)).
 
 1. In the committee dashboard, fill **Nomor urut** `3` and **Nama tampilan** `Paslon 3`, then click **Tambah paslon**.
    ✅ *Paslon 3 ditambahkan di block #2*.
@@ -207,9 +530,9 @@ The contract accepts candidate changes only while the status is **Belum dibuka**
 <a id="empty-chain"></a>
 
 <details>
-<summary>Scenario 5: Start from an empty chain and deploy the contract yourself</summary>
+<summary>Demo 4: Start from an empty chain and deploy the contract yourself</summary>
 
-Shows that the contract rules apply only after a deploy. Use fresh nodes (see [Reset](#reset)) and do **not** run `seed_demo.py`.
+Shows that the contract rules apply only after a deploy. Use fresh nodes (see [Start over](#reset)) and do **not** run `seed_demo.py`.
 
 1. Sign in at <http://127.0.0.1:5000/panitia>.
    ✅ The header says **Contract belum dideploy ke chain**.
@@ -222,23 +545,7 @@ Shows that the contract rules apply only after a deploy. Use fresh nodes (see [R
 
 </details>
 
-### Troubleshooting
-
-| Symptom | Fix |
-| --- | --- |
-| *Node tidak terjangkau* in the web app | Start a node and check `NODE_URL` points to it |
-| *Akun belum dicatat panitia ke chain* in the booth | The committee must click **Catat ... ke chain** first |
-| *Pemungutan suara belum dibuka panitia* | The committee must click **Buka pemungutan** |
-| *Ditolak: contract belum dideploy di chain* | Click **Deploy contract** in the committee room, or run `seed_demo.py` |
-| The receipt stays on *Menunggu ditambang* | The node is still mining. If the node log shows no `PROOF OF WORK`, run `python menu_client.py mine 127.0.0.1:5001` |
-| No email arrives | Start Mailpit, or copy the code from the web terminal line `Kode pemilih untuk ...` |
-| `kunci pemilu di chain bukan pasangan kunci_pemilu.pem lokal` from the seed | The nodes still hold a chain from another key file; restart the nodes and seed again |
-
-### Reset
-
-The chain lives in node memory. Stop every node and the web app, delete `web_state.db` (voter accounts and the candidate index), start the nodes again, and rerun `seed_demo.py`.
-
-## 🧭 Usage
+## 🧭 Reference
 
 ### Web pages
 
@@ -259,41 +566,6 @@ Rules the contract enforces (a rejected request creates no block):
 - Registration is allowed while preparing or open; one key per NIM and one NIM per key.
 - A vote is accepted only while the vote is open, from a registered NIM, signed by that NIM's registered key, once.
 
-### Voting from the command line
-
-`menu_client.py` runs as a numbered menu when started without arguments, or as single commands. Every command that opens a wallet asks for its password (`demo123` for the seeded NIMs).
-
-```powershell
-python menu_client.py                                      # interactive menu with node auto-discovery
-python menu_client.py vote 127.0.0.1:5001 1 A12119001      # encrypted vote for candidate number 1
-python menu_client.py mine 127.0.0.1:5001                  # mine the pool into a block
-python menu_client.py tally 127.0.0.1:5001                 # votes received; per pair after counting
-```
-
-Only NIMs registered on the chain can vote. `seed_demo.py` registers `A12119001`, `A12119002`, `C30119001`, `C30119002`, `F55119001`, and `F55119002`; students who sign up on the web get their own key, registered by the committee.
-
-<details>
-<summary>All client commands</summary>
-
-| Command | Purpose |
-| --- | --- |
-| `identitas <NIM>` | Create or open a password-protected wallet `dompet_<NIM>.pem` and print the address |
-| `vote <node> <candidate_number> <NIM>` | Encrypt the choice with the election key, sign, and send to the pool |
-| `vote_ubah <node> <signed_number> <changed_number> <NIM>` | Change the ciphertext after signing; the node must reject it |
-| `pool <node>` | List pending transactions |
-| `mine <node>` | Build a block from the pool and run proof of work |
-| `chain <node>` | Print every block and transaction |
-| `validate <node>` | Validate the whole chain |
-| `tally <node>` | Votes received; per pair once the status is counted |
-| `tamper <node> <index>` | Demo only: edit a transaction in an old block without rehashing (same machine as the node) |
-| `add_peer <node> <peer>` | Connect two running nodes |
-| `resolve <node>` | Apply the longest valid chain rule; also repairs a broken local chain |
-| `palsu <node>` | Send a block without valid proof of work; the node must reject it |
-
-`<node>` is `host:port` without `http://`. A NIM is one faculty letter (`A B C D E F G K L N P`) and 7 or 8 digits, for example `F55125001`. Every intake year may vote; the semester 3–7 rule in Untad Rector Regulation No. 1/2021 applies to candidates, not voters.
-
-</details>
-
 ### Running nodes
 
 ```text
@@ -310,7 +582,7 @@ python menu_node.py 5001 127.0.0.1:5002 5
 python menu_node.py 5002 127.0.0.1:5001 5
 ```
 
-Changing it means a new chain: stop **all** nodes first, then follow [Reset](#reset). Stay at `5` or below when using the web app, which waits at most 5 minutes for a block.
+Changing it means a new chain: stop **all** nodes first, then follow [Start over](#reset). Stay at `5` or below when using the web app, which waits at most 5 minutes for a block.
 
 Node output when a voter sends a vote from the web (trimmed, difficulty 3):
 
@@ -414,7 +686,7 @@ The assignments list checkpoints to show live. Project Based 2 runs from the web
 | 3 | Read | **Pasangan calon** lists each pair with the block that recorded it |
 | 4 | Update | **Ubah**, then **Riwayat** shows old and new values per block |
 | 5 | Delete | **Hapus**; the pair moves to **Nonaktif** and its history stays on the chain |
-| 6 | Contract deployed and executed | Seed or **Deploy contract**; node log prints `CONTRACT DEPLOYED` and `STATE CONTRACT BERUBAH`. [Scenario 5](#empty-chain) also shows the refusal before the deploy |
+| 6 | Contract deployed and executed | Seed or **Deploy contract**; node log prints `CONTRACT DEPLOYED` and `STATE CONTRACT BERUBAH`. [Demo 4](#empty-chain) also shows the refusal before the deploy |
 | 7 | Business rule enforced | Add a pair with a number already in use; the web shows the reason and no block is mined |
 | 8 | Verify chain | **Verify chain** shows the number of valid blocks |
 | 9 | Tamper an old block | **Explorer chain** → **Uji: ubah isi block ini** (or `python menu_client.py tamper 127.0.0.1:5001 2`); the explorer and **Verify chain** name the first broken block |
@@ -422,25 +694,18 @@ The assignments list checkpoints to show live. Project Based 2 runs from the web
 | 11 | Node sync and repair | `python menu_client.py resolve 127.0.0.1:5001` replaces the broken chain with the valid one from node 5002; a node that was offline catches up by itself at startup and lists the blocks it received, and the other node logs `PEER KEMBALI SINKRON` |
 | 12 | Reject invalid block | `python menu_client.py palsu 127.0.0.1:5001` returns HTTP 409 |
 
-Project Based 1 checkpoints run from the command line: see the [CLI walkthrough](#cli-walkthrough).
+Project Based 1 checkpoints run from the command line: see [Docker checkpoints](#cli-walkthrough) or the [two-laptop checkpoint guide](README_CHECKPOINT_2_LAPTOP.md).
 
 <a id="cli-walkthrough"></a>
 
-## 🖥️ CLI walkthrough
+## 🐳 Project Based 1 checkpoints with Docker
 
-The Project Based 1 checkpoints run from the command line. Pick one setup:
-
-- [Option A: one computer, three Docker nodes](#option-a-one-computer-three-docker-nodes)
-- [Option B: two laptops, peer to peer](#option-b-two-laptops-peer-to-peer)
-
-Both follow the same story: create an identity, vote, mine, check the chain, then break things on purpose and watch the network catch it.
+The Project Based 1 checkpoints on one computer with three Docker nodes: create an identity, vote, mine, check the chain, then break things on purpose and watch the network catch it. On two laptops, follow [README_CHECKPOINT_2_LAPTOP.md](README_CHECKPOINT_2_LAPTOP.md) instead.
 
 > [!IMPORTANT]
 > A vote needs a deployed contract, a NIM registered on the chain, and an open vote. Run `seed_demo.py` once, then click **Buka pemungutan** in the committee room, before voting. Each command that opens a seeded wallet asks for its password: type `demo123`.
 
-### Option A: one computer, three Docker nodes
-
-Needs Docker Desktop (running) and the Quick start step 1 install for the client and web app. Containers listen on port 5000 inside and are published on the host as `127.0.0.1:5001`, `5002`, and `5003`. The same command also starts Mailpit (SMTP `1025`, inbox <http://localhost:8025>).
+Needs Docker Desktop (running) and the [Step 1](#step-1) install for the client and web app. Containers listen on port 5000 inside and are published on the host as `127.0.0.1:5001`, `5002`, and `5003`. The same command also starts Mailpit (SMTP `1025`, inbox <http://localhost:8025>).
 
 <details>
 <summary>Show the 10 steps</summary>
@@ -586,105 +851,6 @@ The chain lives in memory, so the next `docker compose up` starts from genesis a
 
 </details>
 
-### Option B: two laptops, peer to peer
-
-The same story across two machines without Docker. These steps cover Project Based 1. For a demo of both assignments in one run, follow [README_CHECKPOINT_2_LAPTOP.md](README_CHECKPOINT_2_LAPTOP.md). Replace `<LAPTOP_A_IP>` and `<LAPTOP_B_IP>` with the IPv4 addresses from `ipconfig`.
-
-| Laptop | Runs | Address |
-| --- | --- | --- |
-| A (committee) | Node on port 5001, seed, web app, client | `<LAPTOP_A_IP>:5001`, web `<LAPTOP_A_IP>:5000` |
-| B | Node on port 5002, client for `tamper` | `<LAPTOP_B_IP>:5002` |
-
-<details>
-<summary>Show the 7 steps</summary>
-
-**1. Prepare both laptops**
-
-Do Quick start step 1 on both. Connect them to the same network; a phone hotspot is the most reliable, because campus Wi-Fi often blocks traffic between devices. Then check they can reach each other:
-
-```powershell
-ipconfig
-ping <LAPTOP_B_IP>   # from Laptop A
-ping <LAPTOP_A_IP>   # from Laptop B
-```
-
-**2. Open the firewall**
-
-In PowerShell as Administrator, allow the node port on each laptop, UDP 9999 for discovery, and the web port on Laptop A:
-
-```powershell
-New-NetFirewallRule -DisplayName "Presma node 5001" -Direction Inbound -Protocol TCP -LocalPort 5001 -Action Allow   # Laptop A
-New-NetFirewallRule -DisplayName "Presma web 5000" -Direction Inbound -Protocol TCP -LocalPort 5000 -Action Allow    # Laptop A
-New-NetFirewallRule -DisplayName "Presma node 5002" -Direction Inbound -Protocol TCP -LocalPort 5002 -Action Allow   # Laptop B
-New-NetFirewallRule -DisplayName "Presma discovery" -Direction Inbound -Protocol UDP -LocalPort 9999 -Action Allow   # both
-```
-
-If Windows asks whether Python may use the network, allow it on **Private** networks.
-
-**3. Start one node on each laptop**
-
-```powershell
-python menu_node.py 5001 <LAPTOP_B_IP>:5002   # Laptop A
-python menu_node.py 5002 <LAPTOP_A_IP>:5001   # Laptop B
-```
-
-Use the LAN address of the other laptop, never `127.0.0.1`. To change the difficulty, pass it as the third argument on **both** laptops (for example `... 5002 <LAPTOP_A_IP>:5001 3`). Both nodes print the same `Genesis` line. Confirm the ports are open:
-
-```powershell
-Test-NetConnection <LAPTOP_B_IP> -Port 5002   # from Laptop A, expect TcpTestSucceeded : True
-Test-NetConnection <LAPTOP_A_IP> -Port 5001   # from Laptop B
-```
-
-**4. Seed once and start the web app on Laptop A**
-
-```powershell
-python seed_demo.py 127.0.0.1:5001
-$env:NODE_URL = "http://127.0.0.1:5001"
-$env:PANITIA_PASSWORD = "<choose-a-password>"
-python -m flask --app web.app run --host 0.0.0.0 --port 5000
-```
-
-Run the seed on Laptop A only: it holds the committee key, the election key, and the sample wallets. Laptop B's log shows each block arriving with `DITERIMA dari peer`. Open <http://127.0.0.1:5000/panitia> on Laptop A and click **Buka pemungutan**. Students on the same network can register and vote at `http://<LAPTOP_A_IP>:5000`; without Mailpit, codes appear in Laptop A's web terminal.
-
-**5. Run the checkpoints across the two nodes**
-
-From a client terminal on Laptop A, where the seeded wallets live:
-
-| Checkpoint | Command | What proves it |
-| --- | --- | --- |
-| 1 | `python menu_client.py identitas F55125001` | Address and wallet file printed |
-| 2–3 | `python menu_client.py vote <LAPTOP_A_IP>:5001 1 A12119001` | Accepted; Laptop B's log shows the broadcast |
-| 3 | `python menu_client.py vote_ubah <LAPTOP_A_IP>:5001 1 2 A12119002` | Rejected: signature does not match |
-| 4 | `python menu_client.py pool <LAPTOP_B_IP>:5002` | Vote is pending on Laptop B too |
-| 5–7 | `python menu_client.py mine <LAPTOP_A_IP>:5001` | Laptop A mines; Laptop B logs `block 3 DITERIMA dari peer` |
-| 8 | `python menu_client.py validate <LAPTOP_B_IP>:5002` | `Rantai VALID` on Laptop B |
-| 11 | `python menu_client.py palsu <LAPTOP_B_IP>:5002` | HTTP 409 from Laptop B |
-
-**6. Checkpoint 10: Laptop B goes offline and catches up**
-
-1. Press `Ctrl+C` on Laptop B's node.
-2. On Laptop A: `python menu_client.py vote <LAPTOP_A_IP>:5001 2 C30119001`, then `python menu_client.py mine <LAPTOP_A_IP>:5001`.
-3. On Laptop B: start the node again with the same command as step 3.
-4. Run `python menu_client.py chain <LAPTOP_B_IP>:5002`. Laptop B fetched the longer chain from Laptop A at startup and logged each block; Laptop A logs `PEER KEMBALI SINKRON`. `resolve` forces the same check.
-
-**7. Checkpoint 9: tamper on Laptop B only**
-
-Run on Laptop B, because `tamper` refuses requests from other machines (no wallet is needed):
-
-```powershell
-python menu_client.py tamper 127.0.0.1:5002 3
-python menu_client.py validate 127.0.0.1:5002
-python menu_client.py validate <LAPTOP_A_IP>:5001
-python menu_client.py resolve 127.0.0.1:5002
-```
-
-Laptop B reports index 3 as broken while Laptop A stays valid. Laptop B stays broken until you run `resolve`, which replaces its chain with Laptop A's. To show the same check in the browser, tamper Laptop A's node from **Explorer chain** instead, then run `resolve` against Laptop A.
-
-> [!TIP]
-> Running `python menu_node.py` with no arguments on both laptops picks the network interface and a free port, then finds the other node over UDP port 9999. Use the node menu's manual peer option if the network blocks broadcast.
-
-</details>
-
 ## 🗂️ Project structure
 
 ```text
@@ -702,6 +868,7 @@ Laptop B reports index 3 as broken while Laptop A stays valid. Laptop B stays br
 │   ├── node_api.py      # All HTTP calls from the web app to the node
 │   ├── models.py        # SQLite: voter accounts and candidate index
 │   ├── surel.py         # Sends the voter code over SMTP
+│   ├── akun_cli.py      # Shares one key per NIM between the CLI wallet and the web account
 │   ├── static/, templates/
 ├── tests/               # unittest suite
 ├── README_CHECKPOINT_2_LAPTOP.md  # Two-laptop demo guide, both assignments
@@ -716,7 +883,7 @@ python -m unittest discover -s tests
 ```
 
 ```text
-Ran 80 tests in 8.167s
+Ran 84 tests in 9.638s
 
 OK
 ```
