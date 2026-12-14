@@ -74,11 +74,14 @@ def tampil_dasbor(verify=None):
     if info and Paslon.query.count() == 0:
         node_api.rebuild_state()  # indeks SQLite kosong (mis. setelah seed_demo): isi otomatis dari chain
     paslon = Paslon.query.order_by(Paslon.nomor, Paslon.id).all()
+    # /pemilih ikut menghitung isi pool, jadi NIM yang belum masuk block dikenali dari /pool
+    status, data = node_api.node_request("GET", "/pool")
+    di_pool = {tx["payload"]["nim"] for tx in data["transaksi"] if tx["tipe"] == "REGISTER"} if status == 200 else set()
     antrean = []
     for p in Pemilih.query.filter_by(terverifikasi=True).order_by(Pemilih.dibuat).all():
         status, data = node_api.node_request("GET", f"/pemilih/{node_api.kutip(p.nim)}")
         antrean.append({"nim": p.nim, "kunci": p.public_key,
-                        "tercatat": bool(status == 200 and data.get("terdaftar"))})
+                        "tercatat": bool(status == 200 and data.get("terdaftar")), "di_pool": p.nim in di_pool})
     status, data = node_api.node_request("GET", "/peers")
     nodes = [{"alamat": current_app.config["NODE_URL"], "status": info, "ini": True}]
     nodes += [{"alamat": peer, "status": status_peer(peer), "ini": False}

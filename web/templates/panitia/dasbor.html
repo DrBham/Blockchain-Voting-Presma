@@ -41,7 +41,7 @@
       <section class="card" aria-labelledby="h-antrean">
         <div class="card-head">
           <div><h2 id="h-antrean">Antrean registrasi ke chain</h2><p>Pemilih yang sudah verifikasi email, dicatat sebagai transaksi REGISTER</p></div>
-          {% if menunggu %}{{ tombol('panitia.catat', 'Catat ' ~ menunggu ~ ' ke chain') }}{% else %}<button class="btn btn-primary btn-sm" type="button" disabled>Semua tercatat</button>{% endif %}
+          {% if menunggu %}{{ tombol('panitia.catat', 'Catat ' ~ menunggu ~ ' ke chain') }}{% else %}<button class="btn btn-primary btn-sm" type="button" disabled>{{ 'Menunggu mining' if antrean | selectattr('di_pool') | list else 'Semua tercatat' }}</button>{% endif %}
         </div>
         <div class="table-wrap">
           <table class="table">
@@ -49,7 +49,7 @@
             <tbody>
               {% for a in antrean %}
               {% set hex = a.kunci.replace('-----BEGIN PUBLIC KEY-----', '').replace('-----END PUBLIC KEY-----', '').replace('\n', '') %}
-              <tr><td class="mono">{{ a.nim }}</td><td class="mono">{{ hex[:8] }}…{{ hex[-4:] }}</td><td>{% if a.tercatat %}<span class="tag ok">Tercatat</span>{% else %}<span class="tag wait">Menunggu</span>{% endif %}</td></tr>
+              <tr><td class="mono">{{ a.nim }}</td><td class="mono">{{ hex[:8] }}…{{ hex[-4:] }}</td><td>{% if a.di_pool %}<span class="tag wait">Menunggu mining</span>{% elif a.tercatat %}<span class="tag ok">Tercatat</span>{% else %}<span class="tag wait">Menunggu</span>{% endif %}</td></tr>
               {% else %}
               <tr><td colspan="3" class="muted">Belum ada pemilih yang menyelesaikan verifikasi email</td></tr>
               {% endfor %}

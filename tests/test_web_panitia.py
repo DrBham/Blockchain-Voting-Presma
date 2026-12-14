@@ -154,6 +154,26 @@ class TestWebPanitia(unittest.TestCase):
             teks = self.client.get("/panitia/").get_data(as_text=True)
         self.assertIn('id="no" name="nomor" type="number" min="1" value="2"', teks)
 
+    def test_registrasi_di_pool_menunggu_mining(self):
+        from web.models import Pemilih, db
+        with self.app.app_context():
+            db.session.add(Pemilih(nim="F55124001", email="a@untad.ac.id", password_hash="x", public_key="PEM",
+                                   kunci_privat_enc="x", terverifikasi=True))
+            db.session.commit()
+        self.masuk()
+        tx = {"tipe": "REGISTER", "payload": {"nim": "F55124001"}}
+        node = NodePalsu({("GET", "/pemilih/F55124001"): (200, {"terdaftar": True}),
+                          ("GET", "/pool"): (200, {"jumlah": 1, "transaksi": [tx]})})
+        with self.dengan_node(node):
+            teks = self.client.get("/panitia/").get_data(as_text=True)
+            self.assertIn("Menunggu mining</span>", teks)
+            self.assertNotIn("Semua tercatat", teks)
+            node.jawaban[("GET", "/pool")] = (200, {"jumlah": 0, "transaksi": []})
+            teks = self.client.get("/panitia/").get_data(as_text=True)
+        self.assertIn("Tercatat</span>", teks)
+        self.assertNotIn("Menunggu mining", teks)
+        self.assertIn("Semua tercatat", teks)
+
     def test_api_papan_tanpa_hasil_saat_dibuka(self):
         node = NodePalsu({
             ("GET", "/status"): (200, {"status": "dibuka", "terdaftar": 4, "suara_masuk": 1, "panjang": 3,
