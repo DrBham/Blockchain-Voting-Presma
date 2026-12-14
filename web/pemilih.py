@@ -5,7 +5,7 @@ from datetime import datetime
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
-from flask import Blueprint, flash, jsonify, redirect, render_template, request, session, url_for
+from flask import Blueprint, Response, flash, jsonify, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from contract import enkripsi_pilihan
@@ -262,6 +262,17 @@ def bilik():
         sesi_kunci.hapus(session.pop("kunci"))
         return redirect(url_for(".bukti"))
     return render_template("pemilih/bilik.html", alasan=alasan, paslon=paslon)
+
+
+@bp.route("/dompet")
+def dompet():
+    """Dompet akun ini untuk CLI di laptop lain. Isinya tetap terenkripsi password pemilih."""
+    p = pemilih_sesi()
+    if not p or sesi_kunci.ambil(session.get("kunci", "")) is None:  # wajib login penuh: password dan kode
+        flash("Masuk dulu untuk mengunduh dompet", "info")
+        return redirect(url_for(".masuk"))
+    return Response(p.kunci_privat_enc, mimetype="application/x-pem-file", headers={
+        "Content-Disposition": f'attachment; filename="dompet_{p.nim}.pem"', "Cache-Control": "no-store"})
 
 
 @bp.route("/bukti")

@@ -61,5 +61,10 @@
   </div>
 </dialog>
 {% endif %}
+<section class="card" style="margin-top:24px" aria-labelledby="dompet-judul">
+  <h2 id="dompet-judul">Memilih lewat CLI</h2>
+  <p class="soft" style="margin-top:8px">Unduh dompet akun ini, taruh di folder proyek, lalu buka di menu 2 dengan password yang sama. Ganti berkas lama kalau namanya sama</p>
+  <div class="actions"><a class="btn btn-secondary" href="{{ url_for('pemilih.dompet') }}">Unduh dompet</a></div>
+</section>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='pemilih.js') }}"></script>{% endblock %}

@@ -1,9 +1,12 @@
+import os
 import tempfile
 import time
 import unittest
 from datetime import datetime, timedelta
+from pathlib import Path
 from unittest import mock
 
+from client import Dompet
 from contract import buat_kunci_pemilu
 from tests.test_web_dasar import app_uji
 
@@ -195,6 +198,20 @@ class TestWebPemilih(unittest.TestCase):
         self.assertIn("Sesi bilik habis, masuk lagi", self.c.get("/masuk").get_data(as_text=True))
         self.assertEqual(self.node.tx, [])
         self.assertFalse(self.pemilih().kode_terpakai)
+
+    def test_unduh_dompet_dipakai_di_cli(self):
+        self.assertEqual(self.c.get("/dompet").headers["Location"], "/masuk")
+        kode = self.aktif()
+        self.assertEqual(self.c.get("/dompet").headers["Location"], "/masuk")  # terdaftar tapi belum login
+        self.masuk(kode)
+        r = self.c.get("/dompet")
+        self.assertIn(f"dompet_{NIM}.pem", r.headers["Content-Disposition"])
+        self.assertIn(b"BEGIN ENCRYPTED PRIVATE KEY", r.data)
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(self.tmp.name)
+        Path(f"dompet_{NIM}.pem").write_bytes(r.data)
+        self.assertEqual(Dompet(NIM, PASSWORD.encode()).public_key_pem, self.pemilih().public_key)
+        os.chdir(Path(__file__).parent)  # Windows: folder kerja tidak bisa dihapus
 
     def test_bilik_tertutup_saat_persiapan(self):
         kode = self.aktif()

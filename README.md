@@ -336,6 +336,8 @@ Choose the node **before** registering or voting, and register (`3`) **before** 
 - A NIM registered with menu 3 can sign in on the web. Its 6-digit code is in the CLI terminal, in the line `Kode pemilih untuk ...`.
 - A NIM registered on the web can vote in the CLI: choose `2` and type its **web** password. Skip menu 3 if the committee already clicked **Catat ke chain**.
 
+**Voting from the CLI on another laptop.** Laptop B does not have the web accounts, so its CLI would create a different key. Sign in at `http://<IP_A>:5000`, click **Unduh dompet** on the booth page, and move `dompet_<NIM>.pem` into the project folder on Laptop B, replacing an older file with the same name. Then choose `2` and type the web password.
+
 The sample NIMs `A12119001`, `A12119002`, `C30119001`, `C30119002`, `F55119001` and `F55119002` are already registered, with password `demo123`. Skip menu 3 for them.
 
 <details>
@@ -453,7 +455,7 @@ If you forgot the password of a wallet, delete only that file, for example `Remo
 | `No module named flask` or *Flask tidak ada* | The terminal has no `(.venv)`. Run `.\.venv\Scripts\Activate.ps1` |
 | `can't open file ... seed_demo.py` | The terminal is in another folder, or the file was deleted. Go to the project folder; restore it with `git restore seed_demo.py` |
 | `NIM '...' belum terdaftar sebagai pemilih` | A wallet is not a registration. Use menu 3, or **Catat ke chain** in the web |
-| `kunci pengirim bukan kunci yang terdaftar` | The wallet on this laptop has another key than the registered one. Open the NIM on the committee laptop, with its web password |
+| `kunci pengirim bukan kunci yang terdaftar` | The wallet on this laptop has another key than the registered one. Open the NIM on the committee laptop, with its web password, or click **Unduh dompet** in the booth and replace the file on this laptop |
 | `... punya akun web, pakai password akun web itu` | This NIM was registered on the web. Type the web password |
 | `password dompet baru minimal 8 karakter` | This NIM has no wallet yet and the password is too short. Choose `2` again with at least 8 characters |
 | `password dompet salah` | The wallet exists with another password. Type the old one, or see [Start over](#reset) |
@@ -554,7 +556,7 @@ Shows that the contract rules apply only after a deploy. Use fresh nodes (see [S
 | --- | --- | --- | --- |
 | Home | `/` | Everyone | Entry points and the three latest blocks |
 | Register, confirm, sign in | `/daftar`, `/verifikasi`, `/masuk` | Voters | Account with an RSA wallet encrypted by the voter's password; 6-digit voter code |
-| Booth, receipt | `/bilik`, `/bukti` | Signed-in voter | Ballot with a confirm step; receipt that follows the transaction from pool to block |
+| Booth, receipt | `/bilik`, `/bukti` | Signed-in voter | Ballot with a confirm step; wallet download for the CLI (`/dompet`); receipt that follows the transaction from pool to block |
 | Results board | `/papan` | Everyone | Votes received and votes per hour; per-pair totals after counting; refreshes every 3 seconds |
 | Chain explorer | `/explorer` | Everyone (tamper: committee) | Latest 50 blocks, search by NIM, block number, or hash prefix, validity of the chain |
 | Committee room | `/panitia` | Committee | Election stage, registration queue, candidate pairs, chain validity, node health |
@@ -884,7 +886,7 @@ python -m unittest discover -s tests
 ```
 
 ```text
-Ran 85 tests in 10.411s
+Ran 86 tests in 25.903s
 
 OK
 ```
